@@ -6,6 +6,10 @@ on:
     - cron: "50 8 * * *"      # 매일 17:50 KST, 주말 포함
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
+      test_collect:
+        description: "수집 시험만 하려면 yes (게시하지 않음)"
+        required: false
+        default: ""
       comment:
         description: "원문 댓글만 달 회차 ID (예: 20261217-am). 가장 최근 인스타 게시물에 달림"
         required: false
@@ -51,8 +55,10 @@ jobs:
           REBUILD: ${{ inputs.rebuild }}
           RERENDER: ${{ inputs.rerender }}
           COMMENT: ${{ inputs.comment }}
+          TEST_COLLECT: ${{ inputs.test_collect }}
         run: |
-          if [ -n "$COMMENT" ]; then echo "댓글만 달기, 카드 생성 건너뜀"
+          if [ -n "$TEST_COLLECT" ]; then python -c "from pipeline.collect import collect; from pipeline.common import load_config; c = collect(load_config(), ignore_seen=True); [print('[후보]', x['source'], '|', x['title'][:70], '|', x['published'][:10], '| video' if x.get('video_file_url') else '') for x in c]"
+          elif [ -n "$COMMENT" ]; then echo "댓글만 달기, 카드 생성 건너뜀"
           elif [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
           elif [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"
           else python -m pipeline build; fi
@@ -96,8 +102,10 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           COMMENT: ${{ inputs.comment }}
+          TEST_COLLECT: ${{ inputs.test_collect }}
         run: |
-          if [ -n "$COMMENT" ]; then python -m pipeline comment "$COMMENT"; else python -m pipeline distribute; fi
+          if [ -n "$TEST_COLLECT" ]; then echo "수집 시험, 게시 건너뜀"
+          elif [ -n "$COMMENT" ]; then python -m pipeline comment "$COMMENT"; else python -m pipeline distribute; fi
       - name: 게시 상태 커밋
         run: |
           git config user.name "ai-trend-bot"
