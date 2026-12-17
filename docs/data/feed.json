@@ -7,35 +7,6 @@
   },
   "posts": [
     {
-      "id": "20261217-pm",
-      "date": "2026-12-17",
-      "slot": "저녁",
-      "caption_intro": "🤖 8GB 보드로 로봇 팔을 움직였어요",
-      "question": "여러분 현장에도 로봇 팔 있나요?",
-      "cards": [
-        {
-          "product": "Ash (Hugging Face)",
-          "headline": "작은 보드로 로봇팔을 움직여요",
-          "body": "Ash가 8GB Jetson 하나로 진짜 로봇 팔을 움직였어요. 동작은 시뮬레이션에서 미리 익힌 스킬이거든요. 반복 작업을 가상에서 먼저 연습시켜 현장 로봇 팔에 옮겨보세요.",
-          "media_label": "Jetson 로봇 팔 데모",
-          "tags": [
-            "로보틱스"
-          ],
-          "source": "Hugging Face",
-          "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-on-a-real-robot-arm",
-          "video_url": "",
-          "youtube_id": "",
-          "video_file_url": "https://cdn-uploads.huggingface.co/production/uploads/68aea9113e6515ab6246bc1a/ZDcgjs7wMMQBqEwgHW0el.mp4",
-          "image": "https://cdn-uploads.huggingface.co/production/uploads/668e37fd9c9aa124a3c867e8/B6XIdSgjxasvDx-HgSSHe.png",
-          "published": "2026-12-15T15:47:52+00:00"
-        }
-      ],
-      "images": [
-        "cards/20261217-pm-0.jpg",
-        "cards/20261217-pm-1.mp4"
-      ]
-    },
-    {
       "id": "20261217-am",
       "date": "2026-12-17",
       "slot": "아침",
