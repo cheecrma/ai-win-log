@@ -9,6 +9,8 @@
   "max_cards": 9,
   "lookback_hours": 36,
   "max_candidates": 60,
+  "pool_cards": 15,
+  "video_only": true,
   "instagram_ai_label": false,
   "hashtags": [
     "#AIWINLOG",
