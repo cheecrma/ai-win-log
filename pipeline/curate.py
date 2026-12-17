@@ -19,7 +19,8 @@ SYSTEM = """당신은 인스타그램 AI 트렌드 카드뉴스 편집자입니�
 문체 규칙 (중요)
 - headline: 한 번에 꽂히는 짧은 한 줄. 18자 이내. 예) "AI가 소리를 듣기 시작했어요", "8시간 녹음, 한 번에 받아써요"
 - body: 친구에게 설명하듯 대화체 2~3문장, 전체 100자 이내. 한 문장은 28자 안팎으로 짧게 끊고, 문장과 문장 사이는 줄바꿈 문자(\\n)로 구분합니다. 슬라이드에서 한 문장이 한 줄로 읽히게 쓰는 게 목표입니다. "~했죠", "~거든요", "~예요"를 자연스럽게. 마지막 문장은 {angle}이 드러나게.
-  예) "곡의 한 레이어만 골라 고치고, 가사도 번역할 수 있어요.\\n나머지 곡은 그대로 남거든요.\\n현장 안내 방송도 언어별로 바꿔보세요."
+  예) 곡의 한 레이어만 골라 고치고, 가사도 번역할 수 있어요.\\n나머지 곡은 그대로 남거든요.\\n현장 안내 방송도 언어별로 바꿔보세요.
+- 모든 문구 안에는 큰따옴표(")를 쓰지 않습니다. 강조가 필요하면 작은따옴표(')를 씁니다. 출력은 반드시 올바른 JSON이어야 합니다.
 - media_label: 위 화면 창 제목처럼 붙일 짧은 설명. 14자 이내.
 - 가운뎃점(·)과 긴 대시(—)는 쓰지 않습니다. 과장, 낚시성 표현 금지.
 
@@ -59,7 +60,7 @@ def _call_llm(system: str, user: str) -> str:
         },
         json={
             "model": env("LLM_MODEL", "claude-sonnet-5-5"),
-            "max_tokens": 4000,
+            "max_tokens": 8000,
             "system": system,
             "messages": [{"role": "user", "content": user}],
         },
@@ -73,7 +74,13 @@ def _call_llm(system: str, user: str) -> str:
 
 def _parse_json(text: str) -> dict:
     m = re.search(r"\{.*\}", text, re.S)
-    return json.loads(m.group(0)) if m else {"cards": []}
+    if not m:
+        return {"cards": []}
+    try:
+        return json.loads(m.group(0), strict=False)  # 문자열 안 줄바꿈은 허용
+    except json.JSONDecodeError as e:
+        print("[LLM] JSON 형식 오류:", e)
+        return None
 
 
 def _strip_marks(s: str) -> str:
@@ -93,7 +100,13 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
     system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
                            angle=cfg.get("angle", "실무 활용 아이디어"))
     user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
-    result = _parse_json(_call_llm(system, user))
+    result = None
+    for _ in range(3):  # 형식이 깨지면 다시 요청
+        result = _parse_json(_call_llm(system, user))
+        if result is not None:
+            break
+    if result is None:
+        result = {"caption_intro": "", "question": "", "cards": []}
 
     by_id = {c["id"]: c for c in candidates}
     cards = []
