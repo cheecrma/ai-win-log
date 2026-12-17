@@ -1,0 +1,117 @@
+"""2단계 선별, 작성: LLM이 후보 중 '새로 가능해진 기능'만 골라 카드로 쓴다."""
+import json
+import re
+
+import requests
+
+from .common import env
+
+SYSTEM = """당신은 인스타그램 AI 트렌드 카드뉴스 편집자입니다. 독자는 AI에 관심 있는 일반 직장인입니다.
+후보 목록(각 사 공식 블로그, 공식 YouTube 발표) 중에서 "이제 이게 된다"를 말할 수 있는 새 기능, 새 모델, 새 데모만 고릅니다.
+
+선별 규칙
+- 카드는 0장부터 {max_cards}장까지. 중요한 것만. 해당 없으면 빈 배열.
+- 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
+- 같은 발표를 다룬 후보가 여럿이면 하나로 합치고, 영상(youtube_id 또는 has_video)이 있는 후보를 대표로.
+- 후보에 적힌 내용만 씁니다. 숫자, 날짜, 기능을 지어내지 않습니다.
+
+문체 규칙 (중요)
+- headline: 한 번에 꽂히는 짧은 한 줄. 18자 이내. 예) "AI가 소리를 듣기 시작했어요", "8시간 녹음, 한 번에 받아써요"
+- body: 친구에게 설명하듯 대화체 2~3문장, 110자 이내. "~했죠", "~거든요", "~예요"를 자연스럽게. 마지막 문장은 {angle}이 드러나게.
+- media_label: 위 화면 창 제목처럼 붙일 짧은 설명. 14자 이내.
+- 가운뎃점(·)과 긴 대시(—)는 쓰지 않습니다. 과장, 낚시성 표현 금지.
+
+출력은 JSON 객체 하나만:
+{{"caption_intro": "게시물 캡션 첫 줄. 오늘 소식을 한 줄로(30자 이내, 이모지 1개 가능)",
+  "question": "댓글을 부르는 가벼운 질문 한 줄(30자 이내)",
+  "cards": [{{
+    "candidate_ids": ["대표 후보 id", "합친 후보 id..."],
+    "product": "제품 또는 모델명(20자 이내)",
+    "headline": "...", "body": "...", "media_label": "...",
+    "tags": ["멀티모달","음성","영상","에이전트","오픈웨이트","로보틱스","코딩","이미지" 중 1~3개]
+  }}]}}"""
+
+
+def _call_llm(system: str, user: str) -> str:
+    provider = env("LLM_PROVIDER", "anthropic").lower()
+    if provider == "openai":
+        r = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {env('OPENAI_API_KEY')}"},
+            json={
+                "model": env("LLM_MODEL", "gpt-6.3-astra"),
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            },
+            timeout=180,
+        )
+        r.raise_for_status()
+        return r.json()["choices"][0]["message"]["content"]
+
+    r = requests.post(
+        "https://api.anthropic.com/v1/messages",
+        headers={
+            "x-api-key": env("ANTHROPIC_API_KEY"),
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+        json={
+            "model": env("LLM_MODEL", "claude-sonnet-5-5"),
+            "max_tokens": 4000,
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
+        },
+        timeout=180,
+    )
+    r.raise_for_status()
+    return "".join(b.get("text", "") for b in r.json()["content"] if b.get("type") == "text")
+
+
+def _parse_json(text: str) -> dict:
+    m = re.search(r"\{.*\}", text, re.S)
+    return json.loads(m.group(0)) if m else {"cards": []}
+
+
+def _strip_marks(s: str) -> str:
+    return s.replace("·", ", ").replace("—", ", ").replace("–", "-").strip()
+
+
+def curate(cfg: dict, candidates: list[dict]) -> dict:
+    empty = {"caption_intro": "", "question": "", "cards": []}
+    if not candidates:
+        return empty
+
+    slim = [
+        {**{k: c[k] for k in ("id", "source", "type", "title", "published", "summary", "youtube_id")},
+         "has_video": bool(c.get("video_file_url"))}
+        for c in candidates
+    ]
+    system = SYSTEM.format(max_cards=cfg.get("max_cards", 5), angle=cfg.get("angle", "실무 활용 아이디어"))
+    user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
+    result = _parse_json(_call_llm(system, user))
+
+    by_id = {c["id"]: c for c in candidates}
+    cards = []
+    for card in result.get("cards", [])[: cfg.get("max_cards", 5)]:
+        ids = [i for i in card.get("candidate_ids", []) if i in by_id]
+        if not ids:
+            continue  # 후보에 없는 카드는 버린다 (지어낸 내용 방지)
+        srcs = [by_id[i] for i in ids]
+        main = next((s for s in srcs if s["youtube_id"] or s.get("video_file_url")), srcs[0])
+        cards.append({
+            "product": _strip_marks(card.get("product", "")),
+            "headline": _strip_marks(card.get("headline", "")),
+            "body": _strip_marks(card.get("body", "")),
+            "media_label": _strip_marks(card.get("media_label", "")),
+            "tags": card.get("tags", [])[:3],
+            "source": main["source"].replace(" YouTube", ""),
+            "url": next((s["url"] for s in srcs if s["type"] == "blog"), main["url"]),
+            "video_url": main["url"] if main["type"] == "youtube" else (
+                f"https://www.youtube.com/watch?v={main['youtube_id']}" if main["youtube_id"] else ""),
+            "youtube_id": main["youtube_id"],
+            "video_file_url": next((s["video_file_url"] for s in srcs if s.get("video_file_url")), ""),
+            "image": next((s["image"] for s in srcs if s["type"] == "blog" and s["image"]), main["image"]),
+            "published": main["published"],
+        })
+    return {"caption_intro": _strip_marks(result.get("caption_intro", "")),
+            "question": _strip_marks(result.get("question", "")), "cards": cards}

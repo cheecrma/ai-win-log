@@ -1,0 +1,77 @@
+{
+  "brand": "AI WIN LOG",
+  "tagline": "AI 시대에서 이기기 위한 기록",
+  "site_url": "https://cheecrma.github.io/ai-win-log/",
+  "instagram_handle": "ai.winlog",
+  "telegram_channel_url": "",
+  "angle": "제조업과 현장 실무자 관점에서 바로 써볼 수 있는 활용 아이디어",
+  "max_cards": 5,
+  "lookback_hours": 36,
+  "max_candidates": 40,
+  "instagram_ai_label": false,
+  "hashtags": [
+    "#AIWINLOG",
+    "#AI",
+    "#AI트렌드",
+    "#생성형AI",
+    "#AI뉴스",
+    "#인공지능"
+  ],
+  "feeds": [
+    {
+      "name": "OpenAI",
+      "type": "blog",
+      "url": "https://openai.com/news/rss.xml"
+    },
+    {
+      "name": "Google AI",
+      "type": "blog",
+      "url": "https://blog.google/technology/ai/rss/"
+    },
+    {
+      "name": "Google DeepMind",
+      "type": "blog",
+      "url": "https://deepmind.google/blog/rss.xml"
+    },
+    {
+      "name": "Microsoft AI",
+      "type": "blog",
+      "url": "https://blogs.microsoft.com/ai/feed/"
+    },
+    {
+      "name": "NVIDIA",
+      "type": "blog",
+      "url": "https://blogs.nvidia.com/feed/"
+    },
+    {
+      "name": "AWS Machine Learning",
+      "type": "blog",
+      "url": "https://aws.amazon.com/blogs/machine-learning/feed/"
+    },
+    {
+      "name": "Hugging Face",
+      "type": "blog",
+      "url": "https://huggingface.co/blog/feed.xml"
+    },
+    {
+      "name": "OpenAI YouTube",
+      "type": "youtube",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXZCJLdBC09xxGZ6gcdrc6A"
+    },
+    {
+      "name": "Google DeepMind YouTube",
+      "type": "youtube",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCP7jMXSY2xbc3KCAE0MHQ-A"
+    },
+    {
+      "name": "Anthropic YouTube",
+      "type": "youtube",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrDwWp7EBBv4NwvScIpBDOA"
+    },
+    {
+      "name": "NVIDIA YouTube",
+      "type": "youtube",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHuiy8bXnmK5nisYHUd1J5g"
+    }
+  ]
+}

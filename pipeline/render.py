@@ -1,0 +1,227 @@
+"""인스타 캐러셀 슬라이드(1080x1350) 렌더링.
+- 1장: 날짜 표지 (2026년 12월 17일 오전 정리)
+- 2장~: 위 공식 미디어(브라우저 창 프레임 + 출처) / 아래 번호, 제목, 대화체 설명
+영상이 있는 장은 mp4, 나머지는 jpg로 저장한다."""
+import subprocess
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+from .common import ROOT, WEEKDAYS_KO
+from .media import TMP
+
+W, H = 1080, 1350
+PAD = 72
+BLACK = (11, 11, 13)
+WHITE = (250, 250, 248)
+GRAY = (150, 150, 158)
+DIM = (70, 70, 78)
+ACCENT = (214, 255, 63)          # 라임
+TOP_A, TOP_B = (232, 235, 241), (200, 209, 222)
+
+SPLIT = 760                       # 위 미디어 영역 / 아래 텍스트 영역 경계
+WIN = (44, 64, W - 44, 676)       # 브라우저 창
+BAR = 54                          # 창 제목 표시줄 높이
+MEDIA = (WIN[0], WIN[1] + BAR, WIN[2], WIN[3])
+
+FONT_DIR = ROOT / "fonts"
+
+
+def F(weight: str, size: int) -> ImageFont.FreeTypeFont:
+    p = FONT_DIR / f"Pretendard-{weight}.otf"
+    if p.exists():
+        return ImageFont.truetype(str(p), size)
+    return ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", size, index=1)
+
+
+# ---------- 텍스트 유틸 ----------
+def wrap(d, text, font, max_w):
+    lines = []
+    for para in str(text).split("\n"):
+        cur = ""
+        for word in para.split(" "):
+            t = (cur + " " + word).strip()
+            if d.textlength(t, font=font) <= max_w:
+                cur = t
+                continue
+            if cur:
+                lines.append(cur)
+            cur = ""
+            for ch in word:
+                if d.textlength(cur + ch, font=font) <= max_w:
+                    cur += ch
+                else:
+                    lines.append(cur)
+                    cur = ch
+        lines.append(cur)
+    return [l for l in lines if l]
+
+
+def block(d, xy, text, font, fill, max_w, lh=1.3, max_lines=None, track=0):
+    x, y = xy
+    lines = wrap(d, text, font, max_w)
+    if max_lines and len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = lines[-1].rstrip(" ,.") + "…"
+    for ln in lines:
+        d.text((x, y), ln, font=font, fill=fill)
+        y += int(font.size * lh)
+    return y
+
+
+def spaced(d, xy, text, font, fill, gap):
+    x, y = xy
+    for ch in text:
+        d.text((x, y), ch, font=font, fill=fill)
+        x += d.textlength(ch, font=font) + gap
+    return x
+
+
+def spaced_len(d, text, font, gap):
+    return sum(d.textlength(ch, font=font) + gap for ch in text) - gap
+
+
+def gradient(size, a, b):
+    g = Image.linear_gradient("L").resize(size)
+    return Image.composite(Image.new("RGB", size, b), Image.new("RGB", size, a), g)
+
+
+# ---------- 1장: 날짜 표지 ----------
+def render_cover(post: dict, cfg: dict) -> Image.Image:
+    dt = post["dt"]
+    img = Image.new("RGB", (W, H), BLACK)
+    d = ImageDraw.Draw(img)
+
+    brand = cfg["brand"].upper()
+    spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
+    tag = "정리하기"
+    f_tag = F("SemiBold", 28)
+    tw = d.textlength(tag, font=f_tag)
+    d.rounded_rectangle((W - PAD - tw - 44, PAD - 8, W - PAD, PAD + 40), radius=24, outline=ACCENT, width=2)
+    d.text((W - PAD - tw - 22, PAD - 2), tag, font=f_tag, fill=ACCENT)
+
+    # 큰 날짜
+    f_big = F("Black", 290)
+    big = f"{dt.month:02d}.{dt.day:02d}"
+    d.text((PAD - 10, 150), big, font=f_big, fill=WHITE)
+    ampm = "오전" if post["slot"] == "아침" else "오후"
+    d.text((PAD, 470), f"{dt.year}년 {dt.month}월 {dt.day}일 {WEEKDAYS_KO[dt.weekday()]}요일 {ampm}",
+           font=F("SemiBold", 46), fill=WHITE)
+    d.rectangle((PAD, 560, PAD + 120, 568), fill=ACCENT)
+
+    # 오늘 다룬 항목
+    y = 620
+    f_no, f_prod, f_title = F("Bold", 30), F("Bold", 40), F("Medium", 30)
+    for i, c in enumerate(post["cards"], 1):
+        d.text((PAD, y + 6), f"{i:02d}", font=f_no, fill=ACCENT)
+        d.text((PAD + 70, y), c["product"], font=f_prod, fill=WHITE)
+        y2 = block(d, (PAD + 70, y + 54), c["headline"], f_title, GRAY, W - PAD * 2 - 70, 1.25, 1)
+        y = y2 + 26
+        if i < len(post["cards"]):
+            d.line((PAD + 70, y - 14, W - PAD, y - 14), fill=(38, 38, 44), width=2)
+
+    d.text((PAD, H - PAD - 34), f"새로 나온 AI {len(post['cards'])}가지", font=F("Bold", 32), fill=WHITE)
+    f_tl = F("Medium", 26)
+    tl = cfg.get("tagline", "")
+    d.text((W - PAD - d.textlength(tl, font=f_tl), H - PAD - 30), tl, font=f_tl, fill=GRAY)
+    return img
+
+
+# ---------- 2장~: 본문 ----------
+def _frame(card: dict, media_img: Image.Image | None) -> Image.Image:
+    img = Image.new("RGB", (W, H), BLACK)
+    img.paste(gradient((W, SPLIT), TOP_A, TOP_B), (0, 0))
+
+    # 창 그림자
+    sh = Image.new("L", (W, SPLIT), 0)
+    ImageDraw.Draw(sh).rounded_rectangle((WIN[0] + 4, WIN[1] + 14, WIN[2] - 4, WIN[3] + 14), radius=18, fill=90)
+    sh = sh.filter(ImageFilter.GaussianBlur(18))
+    img.paste((40, 48, 64), (0, 0), sh)
+
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle(WIN, radius=18, fill=(20, 20, 24))
+    d.rounded_rectangle((WIN[0], WIN[1], WIN[2], WIN[1] + BAR + 18), radius=18, fill=(246, 246, 248))
+    d.rectangle((WIN[0], WIN[1] + BAR, WIN[2], WIN[1] + BAR + 18), fill=(20, 20, 24))
+    for k, col in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        cx = WIN[0] + 30 + k * 26
+        d.ellipse((cx - 8, WIN[1] + 19, cx + 8, WIN[1] + 35), fill=col)
+    f_lab = F("Bold", 28)
+    lab = card.get("media_label") or card["product"]
+    d.text(((W - d.textlength(lab, font=f_lab)) / 2, WIN[1] + 11), lab, font=f_lab, fill=(30, 30, 34))
+
+    if media_img is not None:
+        mw, mh = MEDIA[2] - MEDIA[0], MEDIA[3] - MEDIA[1]
+        fit = ImageOps.fit(media_img.convert("RGB"), (mw, mh), Image.LANCZOS, centering=(0.5, 0.3))
+        mask = Image.new("L", (mw, mh), 255)
+        ImageDraw.Draw(mask).rounded_rectangle((0, -20, mw, mh), radius=18, fill=255)
+        img.paste(fit, (MEDIA[0], MEDIA[1]), mask)
+    else:
+        f_p = F("Black", 76)
+        t = card["product"]
+        d.text(((W - d.textlength(t, font=f_p)) / 2, (MEDIA[1] + MEDIA[3]) / 2 - 50), t, font=f_p, fill=ACCENT)
+
+    f_cr = F("Medium", 24)
+    cr = card.get("credit") or f"© {card['source']} 공식 발표"
+    d.text((W - 48 - d.textlength(cr, font=f_cr), WIN[3] + 26), cr, font=f_cr, fill=(70, 76, 90))
+    return img
+
+
+def _text_panel(img: Image.Image, card: dict, idx: int, cfg: dict) -> None:
+    d = ImageDraw.Draw(img)
+    y = SPLIT + 50
+    d.ellipse((PAD, y, PAD + 60, y + 60), fill=(36, 36, 42))
+    f_n = F("Bold", 34)
+    n = str(idx)
+    d.text((PAD + 30 - d.textlength(n, font=f_n) / 2, y + 9), n, font=f_n, fill=WHITE)
+
+    y = block(d, (PAD, y + 90), card["headline"], F("ExtraBold", 66), WHITE, W - PAD * 2, 1.18, 2) + 26
+    block(d, (PAD, y), card["body"], F("Medium", 33), (226, 226, 230), W - PAD * 2, 1.55, 5)
+
+    f_w = F("Bold", 24)
+    brand = cfg["brand"].upper()
+    spaced(d, (W - PAD - spaced_len(d, brand, f_w, 4), H - PAD - 24), brand, f_w, DIM, 4)
+
+
+def _compose_video(base_png: Path, clip: Path, out: Path) -> bool:
+    mw, mh = MEDIA[2] - MEDIA[0], MEDIA[3] - MEDIA[1]
+    vf = (f"[1:v]scale={mw}:{mh}:force_original_aspect_ratio=increase,crop={mw}:{mh},setsar=1[v];"
+          f"[0:v][v]overlay={MEDIA[0]}:{MEDIA[1]}:shortest=1,format=yuv420p")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(base_png), "-i", str(clip),
+           "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+           "-filter_complex", vf + "[out]", "-map", "[out]", "-map", "2:a", "-shortest",
+           "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+           "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)]
+    return subprocess.run(cmd).returncode == 0 and out.exists()
+
+
+def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> list[str]:
+    """medias[i]는 cards[i]용 {'kind','path'}. docs 기준 상대 경로 목록을 돌려준다."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    TMP.mkdir(parents=True, exist_ok=True)
+    paths = []
+    cover = out_dir / f"{post['id']}-0.jpg"
+    render_cover(post, cfg).save(cover, "JPEG", quality=93)
+    paths.append(f"cards/{cover.name}")
+
+    for i, (card, m) in enumerate(zip(post["cards"], medias), 1):
+        still = None
+        if m["kind"] == "image":
+            still = Image.open(m["path"])
+        elif m["kind"] == "video":
+            png = TMP / f"frame-{i}.png"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m["path"]), "-frames:v", "1", str(png)])
+            still = Image.open(png) if png.exists() else None
+        img = _frame(card, still)
+        _text_panel(img, card, i, cfg)
+
+        if m["kind"] == "video":
+            base = TMP / f"base-{i}.png"
+            img.save(base)
+            mp4 = out_dir / f"{post['id']}-{i}.mp4"
+            if _compose_video(base, m["path"], mp4):
+                paths.append(f"cards/{mp4.name}")
+                continue
+        jpg = out_dir / f"{post['id']}-{i}.jpg"
+        img.save(jpg, "JPEG", quality=93)
+        paths.append(f"cards/{jpg.name}")
+    return paths
