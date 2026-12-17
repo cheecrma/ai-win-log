@@ -59,7 +59,22 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
     post = {"id": pid, "date": dt.strftime("%Y-%m-%d"), "slot": slot_of(dt),
             "caption_intro": result["caption_intro"], "question": result["question"],
             "cards": result["cards"], "dt": dt}
-    medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
+    if cfg.get("video_only"):
+        # 데모 영상을 확보한 카드만 중요도 순서대로 target_cards장까지 쓴다
+        kept, medias = [], []
+        for c in post["cards"]:
+            if len(kept) >= cfg.get("target_cards", 7):
+                break
+            m = prepare(c, f"{pid}-{len(kept) + 1}", video_only=True)
+            if m["kind"] == "video":
+                kept.append(c)
+                medias.append(m)
+        post["cards"] = kept
+        if not kept:
+            print("[결과] 영상이 있는 발표가 없어 이번 회차는 건너뜀")
+            return
+    else:
+        medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
     print("[미디어]", [m["kind"] for m in medias])
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
