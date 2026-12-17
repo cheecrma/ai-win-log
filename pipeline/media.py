@@ -1,6 +1,8 @@
 """본문 상단에 넣을 공식 미디어 준비.
-순서: 공식 페이지의 데모 영상(mp4) 5~8초 → 공식 대표 이미지(og:image) → 공식 페이지 화면 캡처.
+순서: 공식 페이지의 데모 영상(mp4, webm, m3u8) 5~8초 → 공식 대표 이미지(og:image) → 공식 페이지 화면 캡처.
 각 사 공식 발표 페이지의 자료만 쓰고, YouTube 영상은 내려받지 않는다(링크로만 안내)."""
+import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -8,6 +10,11 @@ from pathlib import Path
 import requests
 
 UA = {"User-Agent": "Mozilla/5.0 (ai-trend-feed bot)"}
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+VIDEO_URL_RE = re.compile(r"\.(mp4|webm|m3u8)(\?|$)", re.I)
+# YouTube, Vimeo 영상은 약관상 내려받지 않는다
+BLOCKED_HOSTS = ("youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "vimeo.com", "vimeocdn.com")
 TMP = Path(tempfile.gettempdir()) / "ai-trend-media"
 CLIP_SECONDS = 7
 
@@ -28,12 +35,80 @@ def _download(url: str, dest: Path, max_mb: int = 60) -> bool:
         return False
 
 
-def _trim_clip(src: Path, dest: Path) -> bool:
-    """앞 1초를 건너뛰고 7초만, 소리 없이 자른다."""
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(src), "-t", str(CLIP_SECONDS),
-           "-an", "-vf", "scale=1280:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-           "-pix_fmt", "yuv420p", str(dest)]
-    return subprocess.run(cmd).returncode == 0 and dest.exists()
+def _trim_clip(src, dest: Path) -> bool:
+    """앞 1초를 건너뛰고 7초만, 소리 없이 자른다. src는 파일 경로나 영상 주소(스트리밍 포함)."""
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    if isinstance(src, str) and src.startswith("http"):
+        cmd += ["-user_agent", BROWSER_UA]
+    cmd += ["-ss", "1", "-i", str(src), "-t", str(CLIP_SECONDS),
+            "-an", "-vf", "scale=1280:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-pix_fmt", "yuv420p", str(dest)]
+    try:
+        ok = subprocess.run(cmd, timeout=180).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+    return ok and dest.exists() and dest.stat().st_size > 10_000
+
+
+def _video_ok(clip: Path) -> bool:
+    """아이콘 같은 작은 장식 영상은 거른다 (가로 480px 이상, 2초 이상)."""
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                              "-show_entries", "stream=width:format=duration", "-of", "json", str(clip)],
+                             capture_output=True, text=True, timeout=30).stdout
+        info = json.loads(out or "{}")
+        width = int((info.get("streams") or [{}])[0].get("width", 0))
+        dur = float(info.get("format", {}).get("duration", 0))
+        return width >= 480 and dur >= 2
+    except (ValueError, subprocess.TimeoutExpired):
+        return False
+
+
+def _blocked(url: str) -> bool:
+    return any(h in url for h in BLOCKED_HOSTS)
+
+
+def find_page_videos(url: str) -> list[str]:
+    """공식 페이지를 브라우저로 열어 실제로 불러오는 영상 주소(mp4, webm, m3u8)를 모은다."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return []
+    found: list[str] = []
+
+    def add(u: str) -> None:
+        if u and u.startswith("http") and not _blocked(u) and u not in found:
+            found.append(u)
+
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={"width": 1440, "height": 900}, user_agent=BROWSER_UA)
+
+            def on_response(resp):
+                ctype = (resp.headers or {}).get("content-type", "")
+                if VIDEO_URL_RE.search(resp.url) or ctype.startswith("video/") or "mpegurl" in ctype:
+                    add(resp.url.split("#")[0])
+
+            pg.on("response", on_response)
+            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
+            for _ in range(6):  # 스크롤해야 불러오는 영상까지
+                pg.mouse.wheel(0, 900)
+                pg.wait_for_timeout(1200)
+            srcs = pg.evaluate("""() => [...document.querySelectorAll('video, video source')]
+                .map(v => v.currentSrc || v.src || v.getAttribute('src') || '')""")
+            for s_ in srcs:
+                add(s_)
+            b.close()
+    except Exception as e:  # 영상 탐색 실패는 치명적이지 않음
+        print("[영상 탐색 실패]", url, e)
+
+    def rank(u: str) -> int:
+        m = VIDEO_URL_RE.search(u)
+        return {"mp4": 0, "webm": 1, "m3u8": 2}.get(m.group(1).lower(), 3) if m else 3
+
+    # m3u8 조각 파일(.ts, .m4s)은 VIDEO_URL_RE에 안 걸리므로 목록 주소만 남는다
+    return sorted(found, key=rank)[:6]
 
 
 def _screenshot(url: str, dest: Path) -> bool:
@@ -58,9 +133,15 @@ def _screenshot(url: str, dest: Path) -> bool:
 def prepare(card: dict, key: str) -> dict:
     """카드에 쓸 미디어를 준비해 {'kind': 'video'|'image'|'none', 'path': 로컬 경로}로 돌려준다."""
     TMP.mkdir(parents=True, exist_ok=True)
-    if card.get("video_file_url"):
-        raw, clip = TMP / f"{key}-raw.mp4", TMP / f"{key}-clip.mp4"
-        if _download(card["video_file_url"], raw) and _trim_clip(raw, clip):
+    candidates = [card["video_file_url"]] if card.get("video_file_url") else []
+    if card.get("url"):
+        candidates += [u for u in find_page_videos(card["url"]) if u not in candidates]
+    for n, vurl in enumerate(candidates):
+        if _blocked(vurl):
+            continue
+        clip = TMP / f"{key}-clip{n}.mp4"
+        if _trim_clip(vurl, clip) and _video_ok(clip):
+            print("[영상]", key, vurl[:120])
             return {"kind": "video", "path": clip}
     if card.get("image"):
         img = TMP / f"{key}-img"
