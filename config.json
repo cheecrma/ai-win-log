@@ -99,6 +99,33 @@
       "pattern": "^/blog/[a-z0-9-]+/?$"
     },
     {
+      "name": "카카오테크",
+      "type": "blog",
+      "url": "https://tech.kakao.com/feed/"
+    },
+    {
+      "name": "삼성전자 뉴스룸",
+      "type": "blog",
+      "url": "https://news.samsung.com/kr/feed"
+    },
+    {
+      "name": "SK텔레콤 뉴스룸",
+      "type": "blog",
+      "url": "https://news.sktelecom.com/feed"
+    },
+    {
+      "name": "네이버 클로바",
+      "type": "page",
+      "url": "https://clova.ai/tech-blog",
+      "pattern": "^/tech-blog/(?!tag/|page/|category/)[^/]+$"
+    },
+    {
+      "name": "업스테이지",
+      "type": "page",
+      "url": "https://www.upstage.ai/blog",
+      "pattern": "^/blog/en/[a-z0-9-]+$"
+    },
+    {
       "name": "OpenAI YouTube",
       "type": "youtube",
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXZCJLdBC09xxGZ6gcdrc6A"
