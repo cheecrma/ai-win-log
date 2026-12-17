@@ -2,8 +2,8 @@ name: AI WIN LOG
 
 on:
   schedule:
-    - cron: "50 21 * * 0-4"   # 평일 06:50 KST (UTC 전날 21:50)
-    - cron: "50 8 * * 1-5"    # 평일 17:50 KST
+    - cron: "50 21 * * *"     # 매일 06:50 KST (UTC 전날 21:50), 주말 포함
+    - cron: "50 8 * * *"      # 매일 17:50 KST, 주말 포함
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
       rebuild:
