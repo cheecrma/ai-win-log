@@ -19,6 +19,9 @@ from .telegram import post_telegram
 def build() -> None:
     cfg = load_config()
     dt = now_kst()
+    if load_json(STATE_JSON, {}).get(post_id(dt), {}).get("instagram"):
+        print("[건너뜀] 이번 회차는 이미 인스타에 게시됨:", post_id(dt))
+        return
     candidates = collect(cfg)
     print(f"[후보] {len(candidates)}건")
 
@@ -55,24 +58,23 @@ def build() -> None:
 def distribute() -> None:
     cfg = load_config()
     feed = load_json(FEED_JSON, {"posts": []})
-    if not feed["posts"]:
+    state = load_json(STATE_JSON, {})
+
+    # 최근 하루 안의 회차 중 아직 게시되지 않은 것을 오래된 순서로 모두 게시
+    cutoff = (now_kst() - timedelta(days=1)).strftime("%Y-%m-%d")
+    recent = [p for p in feed["posts"] if p["date"] >= cutoff]
+    if not recent:
         print("게시할 회차 없음")
         return
-    post = feed["posts"][0]
-    state = load_json(STATE_JSON, {})
-    done = state.setdefault(post["id"], {})
 
-    # 너무 오래된 회차(재실행 등)는 게시하지 않음
-    if post["date"] < (now_kst() - timedelta(days=1)).strftime("%Y-%m-%d"):
-        print("최신 회차가 오래되어 게시하지 않음:", post["id"])
-        return
-
-    if not done.get("telegram"):
-        done["telegram"] = post_telegram(post, cfg)
-    if not done.get("instagram"):
-        done["instagram"] = post_instagram(post, cfg)
+    for post in reversed(recent):
+        done = state.setdefault(post["id"], {})
+        if not done.get("telegram"):
+            done["telegram"] = post_telegram(post, cfg)
+        if not done.get("instagram"):
+            done["instagram"] = post_instagram(post, cfg)
+        print("[게시 상태]", post["id"], done)
     save_json(STATE_JSON, state)
-    print("[게시 상태]", post["id"], done)
 
 
 if __name__ == "__main__":
