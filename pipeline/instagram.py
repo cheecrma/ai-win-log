@@ -49,9 +49,8 @@ def build_caption(post: dict, cfg: dict) -> str:
     if post.get("question"):
         lines += ["", post["question"]]
     srcs = list(dict.fromkeys(c.get("source", "") for c in post["cards"] if c.get("source")))
-    site = cfg.get("site_url", "").replace("https://", "").rstrip("/")
     lines += ["", "출처: " + ", ".join(srcs) + " 공식 발표",
-              f"원문 링크와 데모 영상 모음: {site} (프로필 링크)", "", " ".join(cfg.get("hashtags", []))]
+              "원문 링크는 댓글에 있어요 👇", "", " ".join(cfg.get("hashtags", []))]
     return "\n".join(lines)[:2100]
 
 
@@ -97,7 +96,45 @@ def post_instagram(post: dict, cfg: dict) -> bool:
 
     r = requests.post(f"{GRAPH}/{ig_id}/media_publish", data={"creation_id": cid, "access_token": token}, timeout=60)
     print("[인스타] 게시 결과:", r.status_code, r.text)
+    if r.ok:
+        comment_sources(r.json().get("id", ""), post, token)
     return r.ok
+
+
+def build_comment(post: dict) -> str:
+    """카드별 제목, 출처, 원문 주소를 댓글 한 개로 정리한다. 인스타는 링크를 눌러 열 수 없어 주소를 짧게 쓴다."""
+    lines = ["📎 오늘 소개한 내용 원문"]
+    for i, c in enumerate(post["cards"], 1):
+        lines.append(f"{i}. {c['product']} ({c.get('source', '')})")
+        url = c.get("url", "").replace("https://", "").replace("http://", "").removeprefix("www.").rstrip("/")
+        if url:
+            lines.append(url)
+    return "\n".join(lines)[:2100]
+
+
+def comment_sources(media_id: str, post: dict, token: str) -> bool:
+    """게시물에 원문 링크 댓글을 단다. 댓글이 실패해도 게시물은 그대로 둔다."""
+    if not media_id:
+        return False
+    r = requests.post(f"{GRAPH}/{media_id}/comments",
+                      data={"message": build_comment(post), "access_token": token}, timeout=60)
+    print("[인스타] 원문 댓글:", r.status_code, r.text[:300])
+    return r.ok
+
+
+def comment_latest(pid: str) -> None:
+    """이미 올라간 회차(가장 최근 게시물)에 원문 댓글만 단다."""
+    from .common import FEED_JSON, load_json
+    token, ig_id = env("IG_ACCESS_TOKEN"), env("IG_USER_ID")
+    post = next((p for p in load_json(FEED_JSON, {"posts": []})["posts"] if p["id"] == pid), None)
+    if not post or not token or not ig_id:
+        print("[인스타] 회차나 토큰이 없음:", pid)
+        return
+    r = requests.get(f"{GRAPH}/{ig_id}/media", params={"fields": "id,timestamp", "limit": 1, "access_token": token}, timeout=30)
+    print("[인스타] 최근 게시물:", r.status_code, r.text[:200])
+    items = r.json().get("data", []) if r.ok else []
+    if items:
+        comment_sources(items[0]["id"], post, token)
 
 
 def refresh_token() -> None:
