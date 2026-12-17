@@ -2,6 +2,7 @@
 - 1장: 날짜 표지 (2026년 12월 17일 오전 정리)
 - 2장~: 위 공식 미디어(브라우저 창 프레임 + 출처) / 아래 번호, 제목, 대화체 설명
 영상이 있는 장은 mp4, 나머지는 jpg로 저장한다."""
+import re
 import subprocess
 from pathlib import Path
 
@@ -175,7 +176,16 @@ def _text_panel(img: Image.Image, card: dict, idx: int, cfg: dict) -> None:
     d.text((PAD + 30 - d.textlength(n, font=f_n) / 2, y + 9), n, font=f_n, fill=WHITE)
 
     y = block(d, (PAD, y + 90), card["headline"], F("ExtraBold", 66), WHITE, W - PAD * 2, 1.18, 2) + 26
-    block(d, (PAD, y), card["body"], F("Medium", 33), (226, 226, 230), W - PAD * 2, 1.55, 5)
+    # 문장마다 줄을 바꿔 읽기 쉽게, 영역에 맞을 때까지 글자 크기를 줄인다
+    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card["body"]).strip())
+    bottom = H - PAD - 44
+    for size, lh in ((33, 1.5), (31, 1.45), (29, 1.45), (27, 1.4)):
+        f_body = F("Medium", size)
+        n = len(wrap(d, body, f_body, W - PAD * 2))
+        if y + n * int(size * lh) <= bottom:
+            break
+    max_lines = max(1, (bottom - y) // int(size * lh))
+    block(d, (PAD, y), body, f_body, (226, 226, 230), W - PAD * 2, lh, max_lines)
 
     f_w = F("Bold", 24)
     brand = cfg["brand"].upper()
