@@ -3,6 +3,7 @@
   python -m pipeline distribute   최신 회차를 텔레그램, 인스타에 게시 (중복 게시 방지)
   python -m pipeline refresh-ig   인스타 장기 토큰 갱신
   python -m pipeline rerender ID  이미 만든 회차(예: 20261217-am)의 카드를 다시 그리고 다시 게시 대기로 돌림
+  python -m pipeline rebuild ID   그 회차를 후보 수집부터 다시 만들고 다시 게시 대기로 돌림
 """
 import sys
 from datetime import datetime, timedelta
@@ -19,13 +20,26 @@ from .render import render_post
 from .telegram import post_telegram
 
 
-def build() -> None:
+def _slot_time(pid: str) -> datetime:
+    """회차 ID(20261217-am)를 그 회차 시각으로 바꾼다."""
+    day, half = pid.split("-")
+    return datetime(int(day[:4]), int(day[4:6]), int(day[6:8]), 8 if half == "am" else 18, tzinfo=KST)
+
+
+def rebuild(pid: str) -> None:
+    state = load_json(STATE_JSON, {})
+    state.pop(pid, None)
+    save_json(STATE_JSON, state)
+    build(at=_slot_time(pid), fresh=True)
+
+
+def build(at: datetime | None = None, fresh: bool = False) -> None:
     cfg = load_config()
-    dt = now_kst()
+    dt = at or now_kst()
     if load_json(STATE_JSON, {}).get(post_id(dt), {}).get("instagram"):
         print("[건너뜀] 이번 회차는 이미 인스타에 게시됨:", post_id(dt))
         return
-    candidates = collect(cfg)
+    candidates = collect(cfg, ignore_seen=fresh)
     print(f"[후보] {len(candidates)}건")
 
     result = curate(cfg, candidates)
@@ -47,6 +61,8 @@ def build() -> None:
             "cards": result["cards"], "dt": dt}
     medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
     print("[미디어]", [m["kind"] for m in medias])
+    for old in CARDS_DIR.glob(f"{pid}-*"):
+        old.unlink()
     post["images"] = render_post(post, cfg, CARDS_DIR, medias)
     del post["dt"]
 
@@ -107,5 +123,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
     if cmd == "rerender":
         rerender(sys.argv[2])
+    elif cmd == "rebuild":
+        rebuild(sys.argv[2])
     else:
         {"build": build, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()
