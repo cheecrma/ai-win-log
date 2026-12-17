@@ -90,18 +90,39 @@ def _page_time(page: str) -> datetime | None:
     return None
 
 
+def _get_html(url: str) -> str:
+    """일반 요청으로 페이지를 가져오고, 막히면 실제 브라우저(Playwright)로 다시 연다."""
+    headers = {**PAGE_UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9"}
+    try:
+        r = requests.get(url, headers=headers, timeout=15)
+        if r.ok:
+            return r.text
+    except requests.RequestException:
+        pass
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(user_agent=PAGE_UA["User-Agent"])
+            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
+            pg.wait_for_timeout(2000)
+            page = pg.content()
+            b.close()
+        return page
+    except Exception as e:  # 브라우저로도 안 되면 건너뛴다
+        print("[수집 실패]", url, e)
+        return ""
+
+
 def _page_entries(feed: dict, seen: dict, limit: int = 12) -> list[dict]:
     """RSS가 없는 공식 뉴스 목록 페이지에서 글 주소를 뽑고, 글마다 제목, 요약, 게시일을 읽는다."""
     from urllib.parse import urljoin, urlparse
-    try:
-        r = requests.get(feed["url"], headers=PAGE_UA, timeout=15)
-        r.raise_for_status()
-    except requests.RequestException as e:
-        print(f"[수집 실패] {feed['name']}: {e}")
+    listing = _get_html(feed["url"])
+    if not listing:
         return []
     pat = re.compile(feed["pattern"])
     links: list[str] = []
-    for m in re.finditer(r'href=["\']([^"\']+)["\']', r.text):
+    for m in re.finditer(r'href=["\']([^"\']+)["\']', listing):
         u = urljoin(feed["url"], html.unescape(m.group(1))).split("#")[0].split("?")[0]
         if pat.search(urlparse(u).path) and u not in links:
             links.append(u)
@@ -109,17 +130,12 @@ def _page_entries(feed: dict, seen: dict, limit: int = 12) -> list[dict]:
     for u in links[:limit]:
         if _item_id(u) in seen:
             continue
-        try:
-            p = requests.get(u, headers=PAGE_UA, timeout=12)
-            if not p.ok:
-                continue
-        except requests.RequestException:
-            continue
-        ts = _page_time(p.text)
+        page = _get_html(u)
+        ts = _page_time(page) if page else None
         if not ts:
             continue  # 게시일을 모르는 페이지(분류 목록 등)는 건너뛴다
-        out.append({"link": u, "title": _meta(p.text, "og:title"),
-                    "summary": _meta(p.text, "og:description"), "_ts": ts})
+        out.append({"link": u, "title": _meta(page, "og:title"),
+                    "summary": _meta(page, "og:description"), "_ts": ts})
     return out
 
 
