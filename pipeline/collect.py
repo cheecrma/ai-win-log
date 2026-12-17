@@ -25,6 +25,8 @@ def _clean(text: str, limit: int = 1200) -> str:
 
 
 def _entry_time(entry) -> datetime | None:
+    if entry.get("_ts"):
+        return entry["_ts"]
     for key in ("published_parsed", "updated_parsed"):
         t = entry.get(key)
         if t:
@@ -57,22 +59,89 @@ def _enrich_from_page(url: str) -> dict:
     return out
 
 
+PAGE_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                         "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+
+
+def _meta(page: str, prop: str) -> str:
+    for pat in (rf'<meta[^>]+(?:property|name)=["\']{prop}["\'][^>]+content=["\']([^"\']+)',
+                rf'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']{prop}["\']'):
+        m = re.search(pat, page, re.I)
+        if m:
+            return html.unescape(m.group(1)).strip()
+    return ""
+
+
+def _page_time(page: str) -> datetime | None:
+    """글 페이지에서 게시일을 찾는다. 메타 태그, 구조화 데이터, time 태그, 본문 날짜 순."""
+    raw = (_meta(page, "article:published_time")
+           or (re.search(r'"datePublished"\s*:\s*"([^"]+)"', page) or [None, ""])[1]
+           or (re.search(r'<time[^>]+datetime=["\']([^"\']+)', page, re.I) or [None, ""])[1])
+    if raw:
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    m = re.search(rf"({MONTHS}) (\d{{1,2}}), (20\d\d)", TAG_RE.sub(" ", page))
+    if m:
+        return datetime.strptime(" ".join(m.groups()), "%B %d %Y").replace(tzinfo=timezone.utc)
+    return None
+
+
+def _page_entries(feed: dict, seen: dict, limit: int = 12) -> list[dict]:
+    """RSS가 없는 공식 뉴스 목록 페이지에서 글 주소를 뽑고, 글마다 제목, 요약, 게시일을 읽는다."""
+    from urllib.parse import urljoin, urlparse
+    try:
+        r = requests.get(feed["url"], headers=PAGE_UA, timeout=15)
+        r.raise_for_status()
+    except requests.RequestException as e:
+        print(f"[수집 실패] {feed['name']}: {e}")
+        return []
+    pat = re.compile(feed["pattern"])
+    links: list[str] = []
+    for m in re.finditer(r'href=["\']([^"\']+)["\']', r.text):
+        u = urljoin(feed["url"], html.unescape(m.group(1))).split("#")[0].split("?")[0]
+        if pat.search(urlparse(u).path) and u not in links:
+            links.append(u)
+    out = []
+    for u in links[:limit]:
+        if _item_id(u) in seen:
+            continue
+        try:
+            p = requests.get(u, headers=PAGE_UA, timeout=12)
+            if not p.ok:
+                continue
+        except requests.RequestException:
+            continue
+        ts = _page_time(p.text)
+        if not ts:
+            continue  # 게시일을 모르는 페이지(분류 목록 등)는 건너뛴다
+        out.append({"link": u, "title": _meta(p.text, "og:title"),
+                    "summary": _meta(p.text, "og:description"), "_ts": ts})
+    return out
+
+
 def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
     seen = {} if ignore_seen else load_json(SEEN_JSON, {})
     since = now_kst() - timedelta(hours=cfg.get("lookback_hours", 36))
     items: list[dict] = []
 
     for feed in cfg["feeds"]:
-        try:
-            resp = requests.get(feed["url"], headers=UA, timeout=15)
-            resp.raise_for_status()
-            parsed = feedparser.parse(resp.content)
-        except requests.RequestException as e:
-            print(f"[수집 실패] {feed['name']}: {e}")
-            continue
+        if feed["type"] == "page":
+            entries = _page_entries(feed, seen)
+        else:
+            try:
+                resp = requests.get(feed["url"], headers=UA, timeout=15)
+                resp.raise_for_status()
+                entries = feedparser.parse(resp.content).entries
+            except requests.RequestException as e:
+                print(f"[수집 실패] {feed['name']}: {e}")
+                continue
 
         count = 0
-        for e in parsed.entries:
+        for e in entries:
             url = e.get("link", "")
             if not url:
                 continue
@@ -84,7 +153,7 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
             item = {
                 "id": iid,
                 "source": feed["name"],
-                "type": feed["type"],
+                "type": "blog" if feed["type"] == "page" else feed["type"],
                 "title": _clean(e.get("title", ""), 200),
                 "url": url,
                 "published": ts.isoformat() if ts else "",
