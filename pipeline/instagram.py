@@ -48,7 +48,10 @@ def build_caption(post: dict, cfg: dict) -> str:
         lines.append(f"{i}. {c['product']}: {c['headline']}")
     if post.get("question"):
         lines += ["", post["question"]]
-    lines += ["", "출처: 각 사 공식 발표 (원문 링크는 프로필 링크에)", "", " ".join(cfg.get("hashtags", []))]
+    srcs = list(dict.fromkeys(c.get("source", "") for c in post["cards"] if c.get("source")))
+    site = cfg.get("site_url", "").replace("https://", "").rstrip("/")
+    lines += ["", "출처: " + ", ".join(srcs) + " 공식 발표",
+              f"원문 링크와 데모 영상 모음: {site} (프로필 링크)", "", " ".join(cfg.get("hashtags", []))]
     return "\n".join(lines)[:2100]
 
 
