@@ -2,9 +2,12 @@
   python -m pipeline build        수집 → 선별 → 카드 이미지 → 사이트 데이터 갱신
   python -m pipeline distribute   최신 회차를 텔레그램, 인스타에 게시 (중복 게시 방지)
   python -m pipeline refresh-ig   인스타 장기 토큰 갱신
+  python -m pipeline rerender ID  이미 만든 회차(예: 20261217-am)의 카드를 다시 그리고 다시 게시 대기로 돌림
 """
 import sys
 from datetime import datetime, timedelta
+
+from .common import KST
 
 from .collect import collect
 from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, load_config, load_json,
@@ -77,6 +80,32 @@ def distribute() -> None:
     save_json(STATE_JSON, state)
 
 
+def rerender(pid: str) -> None:
+    cfg = load_config()
+    feed = load_json(FEED_JSON, {"posts": []})
+    post = next((p for p in feed["posts"] if p["id"] == pid), None)
+    if not post:
+        print("해당 회차 없음:", pid)
+        return
+    y, m, d = (int(x) for x in post["date"].split("-"))
+    post["dt"] = datetime(y, m, d, 8 if post["slot"] == "아침" else 18, tzinfo=KST)
+    medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
+    print("[미디어]", [m_["kind"] for m_ in medias])
+    for old in CARDS_DIR.glob(f"{pid}-*"):
+        old.unlink()
+    post["images"] = render_post(post, cfg, CARDS_DIR, medias)
+    del post["dt"]
+    feed["posts"] = [post] + [p for p in feed["posts"] if p["id"] != pid]
+    save_json(FEED_JSON, feed)
+    state = load_json(STATE_JSON, {})
+    state.pop(pid, None)
+    save_json(STATE_JSON, state)
+    print(f"[다시 그림] {pid} {post['images']}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "build"
-    {"build": build, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()
+    if cmd == "rerender":
+        rerender(sys.argv[2])
+    else:
+        {"build": build, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()
