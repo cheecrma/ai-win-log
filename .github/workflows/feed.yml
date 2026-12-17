@@ -6,6 +6,10 @@ on:
     - cron: "50 8 * * 1-5"    # 평일 17:50 KST
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
+      rebuild:
+        description: "처음부터 다시 만들 회차 ID (예: 20261217-am). 후보를 다시 모아 고르고 다시 게시"
+        required: false
+        default: ""
       rerender:
         description: "다시 그릴 회차 ID (예: 20261217-am). 비우면 평소대로 수집"
         required: false
@@ -40,9 +44,12 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          REBUILD: ${{ inputs.rebuild }}
           RERENDER: ${{ inputs.rerender }}
         run: |
-          if [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"; else python -m pipeline build; fi
+          if [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
+          elif [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"
+          else python -m pipeline build; fi
       - name: 결과 커밋
         run: |
           git config user.name "ai-trend-bot"
