@@ -6,6 +6,10 @@ on:
     - cron: "50 8 * * *"      # 매일 17:50 KST, 주말 포함
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
+      comment:
+        description: "원문 댓글만 달 회차 ID (예: 20261217-am). 가장 최근 인스타 게시물에 달림"
+        required: false
+        default: ""
       rebuild:
         description: "처음부터 다시 만들 회차 ID (예: 20261217-am). 후보를 다시 모아 고르고 다시 게시"
         required: false
@@ -46,8 +50,10 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           REBUILD: ${{ inputs.rebuild }}
           RERENDER: ${{ inputs.rerender }}
+          COMMENT: ${{ inputs.comment }}
         run: |
-          if [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
+          if [ -n "$COMMENT" ]; then echo "댓글만 달기, 카드 생성 건너뜀"
+          elif [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
           elif [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"
           else python -m pipeline build; fi
       - name: 결과 커밋
@@ -89,7 +95,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-        run: python -m pipeline distribute
+          COMMENT: ${{ inputs.comment }}
+        run: |
+          if [ -n "$COMMENT" ]; then python -m pipeline comment "$COMMENT"; else python -m pipeline distribute; fi
       - name: 게시 상태 커밋
         run: |
           git config user.name "ai-trend-bot"
