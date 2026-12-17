@@ -63,8 +63,8 @@ def _call_llm(system: str, user: str) -> str:
         },
         timeout=180,
     )
-  if not r.ok:
-    print("[LLM error]", r.status_code, r.text[:1000])
+    if not r.ok:
+        print("[LLM error]", r.status_code, r.text[:1000])
     r.raise_for_status()
     return "".join(b.get("text", "") for b in r.json()["content"] if b.get("type") == "text")
 
