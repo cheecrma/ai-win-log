@@ -111,7 +111,11 @@ def find_page_videos(url: str) -> list[str]:
     return sorted(found, key=rank)[:6]
 
 
-def _screenshot(url: str, dest: Path) -> bool:
+BLOCK_TITLES = ("just a moment", "attention required", "access denied", "verify you are human")
+
+
+def _screenshot(url: str, dest: Path, element: bool = True) -> bool:
+    """공식 페이지 캡처. element=True면 본문 속 가장 큰 그림(사진, 도표)만 잘라서 찍는다."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -119,15 +123,70 @@ def _screenshot(url: str, dest: Path) -> bool:
     try:
         with sync_playwright() as p:
             b = p.chromium.launch()
-            pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
-            pg.goto(url, wait_until="networkidle", timeout=45_000)
-            pg.wait_for_timeout(1500)
-            pg.screenshot(path=str(dest))
+            pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1, user_agent=BROWSER_UA)
+            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
+            pg.wait_for_timeout(2500)
+            if any(t in (pg.title() or "").lower() for t in BLOCK_TITLES):
+                print("[캡처 차단]", url)
+                b.close()
+                return False
+            for _ in range(4):  # 늦게 뜨는 그림까지 불러온다
+                pg.mouse.wheel(0, 900)
+                pg.wait_for_timeout(700)
+            pg.evaluate("window.scrollTo(0, 0)")
+            pg.wait_for_timeout(500)
+            ok = False
+            if element:
+                h = pg.evaluate_handle("""() => {
+                    const bad = el => el.closest('header, nav, footer, aside, [role=banner], [role=navigation]');
+                    const skip = /logo|avatar|icon|author|profile/i;
+                    const els = [...document.querySelectorAll('main img, article img, main picture, article picture, main figure, article figure, img')];
+                    let best = null, bestArea = 0;
+                    for (const el of els) {
+                        if (bad(el)) continue;
+                        const r = el.getBoundingClientRect();
+                        const alt = (el.getAttribute('alt') || '') + ' ' + (el.className || '');
+                        if (r.width < 480 || r.height < 260 || skip.test(alt)) continue;
+                        const area = r.width * Math.min(r.height, 1200);
+                        if (area > bestArea) { best = el; bestArea = area; }
+                    }
+                    return best;
+                }""")
+                el = h.as_element()
+                if el:
+                    el.scroll_into_view_if_needed()
+                    pg.wait_for_timeout(800)
+                    el.screenshot(path=str(dest))
+                    ok = True
+            if not ok and not element:
+                pg.mouse.wheel(0, 500)  # 상단 메뉴를 피해 본문이 보이게
+                pg.wait_for_timeout(800)
+                pg.screenshot(path=str(dest))
+                ok = True
             b.close()
-        return True
+        return ok and dest.exists() and dest.stat().st_size > 10_000
     except Exception as e:  # 캡처 실패는 치명적이지 않음
         print("[캡처 실패]", url, e)
         return False
+
+
+_USED: dict[str, set] = {}
+
+
+def _digest(path: Path) -> str:
+    import hashlib
+    return hashlib.sha1(path.read_bytes()).hexdigest()
+
+
+def _fresh(key: str, path: Path) -> bool:
+    """같은 게시물 안에서 이미 쓴 그림이면 False (서로 다른 카드에 같은 썸네일 방지)."""
+    pid = key.rsplit("-", 1)[0]
+    used = _USED.setdefault(pid, set())
+    dg = _digest(path)
+    if dg in used:
+        return False
+    used.add(dg)
+    return True
 
 
 def prepare(card: dict, key: str) -> dict:
@@ -143,12 +202,19 @@ def prepare(card: dict, key: str) -> dict:
         if _trim_clip(vurl, clip) and _video_ok(clip):
             print("[영상]", key, vurl[:120])
             return {"kind": "video", "path": clip}
+    # 영상이 없으면: 본문 속 그림 캡처 → 대표 이미지(og:image) → 본문 화면 캡처
+    if card.get("url"):
+        shot = TMP / f"{key}-el.png"
+        if _screenshot(card["url"], shot, element=True) and _fresh(key, shot):
+            print("[본문 그림 캡처]", key)
+            return {"kind": "image", "path": shot}
     if card.get("image"):
         img = TMP / f"{key}-img"
-        if _download(card["image"], img, max_mb=15):
+        if _download(card["image"], img, max_mb=15) and _fresh(key, img):
             return {"kind": "image", "path": img}
     if card.get("url"):
-        shot = TMP / f"{key}-shot.png"
-        if _screenshot(card["url"], shot):
+        shot = TMP / f"{key}-page.png"
+        if _screenshot(card["url"], shot, element=False) and _fresh(key, shot):
+            print("[화면 캡처]", key)
             return {"kind": "image", "path": shot}
     return {"kind": "none", "path": None}
