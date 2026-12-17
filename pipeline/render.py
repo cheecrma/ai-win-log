@@ -110,16 +110,39 @@ def render_cover(post: dict, cfg: dict) -> Image.Image:
            font=F("SemiBold", 46), fill=WHITE)
     d.rectangle((PAD, 560, PAD + 120, 568), fill=ACCENT)
 
-    # 오늘 다룬 항목
-    y = 620
-    f_no, f_prod, f_title = F("Bold", 30), F("Bold", 40), F("Medium", 30)
-    for i, c in enumerate(post["cards"], 1):
-        d.text((PAD, y + 6), f"{i:02d}", font=f_no, fill=ACCENT)
-        d.text((PAD + 70, y), c["product"], font=f_prod, fill=WHITE)
-        y2 = block(d, (PAD + 70, y + 54), c["headline"], f_title, GRAY, W - PAD * 2 - 70, 1.25, 1)
-        y = y2 + 26
-        if i < len(post["cards"]):
-            d.line((PAD + 70, y - 14, W - PAD, y - 14), fill=(38, 38, 44), width=2)
+    # 오늘 다룬 항목: 개수(3~9개)에 따라 줄 높이와 형태를 바꿔 표지 안에 딱 맞춘다
+    top, bottom = 610, H - PAD - 60
+    n = len(post["cards"])
+    if n <= 5:
+        y = top + 10
+        f_no, f_prod, f_title = F("Bold", 30), F("Bold", 40), F("Medium", 30)
+        for i, c in enumerate(post["cards"], 1):
+            d.text((PAD, y + 6), f"{i:02d}", font=f_no, fill=ACCENT)
+            d.text((PAD + 70, y), c["product"], font=f_prod, fill=WHITE)
+            y2 = block(d, (PAD + 70, y + 54), c["headline"], f_title, GRAY, W - PAD * 2 - 70, 1.25, 1)
+            y = y2 + 26
+            if i < n:
+                d.line((PAD + 70, y - 14, W - PAD, y - 14), fill=(38, 38, 44), width=2)
+    else:
+        row = (bottom - top) // n                      # 6개 약 98px, 9개 약 65px
+        s_prod = min(36, int(row * 0.46))
+        f_no, f_prod, f_title = F("Bold", int(s_prod * 0.8)), F("Bold", s_prod), F("Medium", int(s_prod * 0.8))
+        x_prod = PAD + 64
+        for i, c in enumerate(post["cards"], 1):
+            y = top + (i - 1) * row
+            cy = y + (row - s_prod) // 2
+            d.text((PAD, cy + 4), f"{i:02d}", font=f_no, fill=ACCENT)
+            prod = c["product"]
+            d.text((x_prod, cy), prod, font=f_prod, fill=WHITE)
+            x_t = x_prod + d.textlength(prod, font=f_prod) + 22
+            room = W - PAD - x_t
+            title = c["headline"]
+            if room > 80:
+                while title and d.textlength(title, font=f_title) > room:
+                    title = title[:-2] + "…" if len(title) > 2 else ""
+                d.text((x_t, cy + int(s_prod * 0.14)), title, font=f_title, fill=GRAY)
+            if i < n:
+                d.line((x_prod, y + row - 1, W - PAD, y + row - 1), fill=(38, 38, 44), width=2)
 
     d.text((PAD, H - PAD - 34), f"새로 나온 AI {len(post['cards'])}가지", font=F("Bold", 32), fill=WHITE)
     f_tl = F("Medium", 26)
