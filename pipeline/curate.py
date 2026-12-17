@@ -10,8 +10,8 @@ SYSTEM = """당신은 인스타그램 AI 트렌드 카드뉴스 편집자입니�
 후보 목록(각 사 공식 블로그, 공식 YouTube 발표) 중에서 "이제 이게 된다"를 말할 수 있는 새 기능, 새 모델, 새 데모만 고릅니다.
 
 선별 규칙
-- 카드는 보통 {target_cards}장을 고릅니다. 쓸 만한 발표가 모자라면 3~4장도 괜찮고, 아무리 많아도 {max_cards}장을 넘기지 않습니다. 해당 없으면 빈 배열.
-- 비슷한 가치라면 데모 영상이 있는 발표(has_video가 true이거나 youtube_id가 있는 후보)를 먼저 고릅니다.
+- 쓸 만한 발표를 중요한 순서대로 최대 {pool_cards}장까지 카드로 만듭니다. 실제 게시는 이 중 시연 영상을 구한 앞쪽 {target_cards}장 안팎만 쓰므로, 순서가 곧 우선순위입니다. 해당 없으면 빈 배열.
+- 실제 시연 영상이 있을 법한 발표(제품 데모, 기능 소개 영상이 담긴 공식 블로그 글, has_video가 true인 후보)를 앞에 둡니다. 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
 - 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
 - 같은 발표를 다룬 후보가 여럿이면 하나로 합치고, 영상(youtube_id 또는 has_video)이 있는 후보를 대표로.
 - 후보에 적힌 내용만 씁니다. 숫자, 날짜, 기능을 지어내지 않습니다.
@@ -98,6 +98,7 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
         for c in candidates
     ]
     system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
+                           pool_cards=cfg.get("pool_cards", 15),
                            angle=cfg.get("angle", "실무 활용 아이디어"))
     user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
     result = None
@@ -110,7 +111,7 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
 
     by_id = {c["id"]: c for c in candidates}
     cards = []
-    for card in result.get("cards", [])[: cfg.get("max_cards", 9)]:
+    for card in result.get("cards", [])[: max(cfg.get("pool_cards", 15), cfg.get("max_cards", 9))]:
         ids = [i for i in card.get("candidate_ids", []) if i in by_id]
         if not ids:
             continue  # 후보에 없는 카드는 버린다 (지어낸 내용 방지)
