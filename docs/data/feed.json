@@ -1,1 +1,108 @@
-{"meta": {}, "posts": []}
+{
+  "meta": {
+    "brand": "AI WIN LOG",
+    "tagline": "AI 시대에서 이기기 위한 기록",
+    "instagram_handle": "ai.winlog",
+    "telegram_channel_url": ""
+  },
+  "posts": [
+    {
+      "id": "20261217-am",
+      "date": "2026-12-17",
+      "slot": "아침",
+      "caption_intro": "음악부터 양자 증명까지, 오늘의 AI 🎧",
+      "question": "오늘 소식 중 제일 써보고 싶은 건?",
+      "cards": [
+        {
+          "product": "Lyria 4",
+          "headline": "음악 작업, AI와 같이 해요",
+          "body": "곡의 한 레이어만 골라 고치고, 가사도 번역할 수 있어요. 나머지 곡은 그대로 남거든요. 현장 안내 방송 멘트를 언어별로 바꿔보세요.",
+          "media_label": "스템 편집 데모",
+          "tags": [
+            "음성"
+          ],
+          "source": "Google DeepMind",
+          "url": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
+          "video_url": "https://www.youtube.com/watch?v=7xRooahzm-8",
+          "youtube_id": "7xRooahzm-8",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/lyria_blog_social-share_16-9.width-1300.png",
+          "published": "2026-12-15T18:01:30+00:00"
+        },
+        {
+          "product": "Gemini Live 1, Duplex 1",
+          "headline": "AI와 대화가 더 자연스러워요",
+          "body": "구글이 Gemini Live 1과 Gemini Live Duplex 1을 공개했어요. 더 자연스러운 대화를 목표로 한 모델이죠. 손이 바쁜 작업 중에 말로 물어보는 현장 도우미로 써보면 어때요?",
+          "media_label": "Gemini Live 소개",
+          "tags": [
+            "음성",
+            "멀티모달"
+          ],
+          "source": "Google DeepMind",
+          "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+          "video_url": "https://www.youtube.com/watch?v=fUG4HaMqnek",
+          "youtube_id": "fUG4HaMqnek",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-live-duplex-1-and-gemini-live-1-bundle.width-1300_xoCI79j.png",
+          "published": "2026-12-16T20:03:38+00:00"
+        },
+        {
+          "product": "Gemini 4",
+          "headline": "6주 만에 난제를 증명했어요",
+          "body": "스탠퍼드 교수가 Gemini로 6주 만에 3D 양자 메모리의 마지막 퍼즐을 풀고 Lean으로 검증했어요. 우리도 공정 계산식 검증을 AI에게 맡겨볼 수 있겠죠?",
+          "media_label": "양자 메모리 증명",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "Google DeepMind",
+          "url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
+          "video_url": "https://www.youtube.com/watch?v=gDcIGyv1BKI",
+          "youtube_id": "gDcIGyv1BKI",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/accelerating-science__header__16x9.width-1300.png",
+          "published": "2026-12-16T10:28:33+00:00"
+        },
+        {
+          "product": "ChatGPT 컴퓨터 사용",
+          "headline": "ChatGPT가 내 컴퓨터를 써요",
+          "body": "앱을 연결하면 회의 준비 자료를 만들고, 컴퓨터 사용으로 경비 보고서도 채워 줘요. 앱과 탭을 오가며 처리하거든요. 작업일지 같은 반복 입력을 맡겨보세요.",
+          "media_label": "컴퓨터 사용 데모",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=liKb8Gef6F0",
+          "video_url": "https://www.youtube.com/watch?v=liKb8Gef6F0",
+          "youtube_id": "liKb8Gef6F0",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/liKb8Gef6F0/hqdefault.jpg",
+          "published": "2026-12-15T18:00:41+00:00"
+        },
+        {
+          "product": "ChatGPT 예약 작업",
+          "headline": "반복 업무는 ChatGPT에게",
+          "body": "매일 아침 할 일 목록을 만들고, 매주 월요일 슬라이드를 갱신하도록 예약할 수 있어요. 금요일 주간 보고 초안도 받아 검토만 하면 되죠. 주간 생산 현황 보고 초안을 맡겨보세요.",
+          "media_label": "작업 예약 화면",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=UyZe41IiQzU",
+          "video_url": "https://www.youtube.com/watch?v=UyZe41IiQzU",
+          "youtube_id": "UyZe41IiQzU",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/UyZe41IiQzU/hqdefault.jpg",
+          "published": "2026-12-15T18:00:41+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261217-am-0.jpg",
+        "cards/20261217-am-1.jpg",
+        "cards/20261217-am-2.jpg",
+        "cards/20261217-am-3.jpg",
+        "cards/20261217-am-4.jpg",
+        "cards/20261217-am-5.jpg"
+      ]
+    }
+  ]
+}
