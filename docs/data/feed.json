@@ -7,6 +7,54 @@
   },
   "posts": [
     {
+      "id": "20261217-pm",
+      "date": "2026-12-17",
+      "slot": "저녁",
+      "caption_intro": "🎬 오늘은 AI 영상과 소리 소식",
+      "question": "내 현장에 먼저 쓰고 싶은 건?",
+      "cards": [
+        {
+          "product": "ElevenLabs Flows",
+          "headline": "영상 만들기, 캔버스 하나로",
+          "body": "무한 캔버스 한 곳에서 영상을 만들고 고쳐요.\n툴을 이리저리 오갈 필요가 없거든요.\n작업 교육 영상 초안을 한 판에서 정리해보세요.",
+          "media_label": "Flows 무한 캔버스",
+          "tags": [
+            "영상",
+            "멀티모달"
+          ],
+          "source": "ElevenLabs",
+          "url": "https://elevenlabs.io/blog/whats-new-in-flows",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://eleven-public-cdn.elevenlabs.io/payloadcms/video-derived/6b23348b88f29b9faa293461/h264_720.mp4",
+          "image": "https://eleven-public-cdn.elevenlabs.io/payloadcms/7mycpvjmpej-what-s-new-in-flows_-landscape.webp",
+          "published": "2026-12-17T12:00:00+00:00"
+        },
+        {
+          "product": "ElevenLabs MCP",
+          "headline": "채팅만으로 음성과 음악을",
+          "body": "로그인 한 번이면 Claude나 ChatGPT에 연결돼요.\n채팅창에서 음성, 효과음, 음악, 더빙을 만들죠.\n안전 교육 영상 더빙도 맡겨보세요.",
+          "media_label": "채팅으로 소리 만들기",
+          "tags": [
+            "에이전트",
+            "음성"
+          ],
+          "source": "ElevenLabs",
+          "url": "https://elevenlabs.io/blog/xqc-elevenlabs-mcp",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://eleven-public-cdn.elevenlabs.io/payloadcms/video-derived/6b222f42b179198860e6678f/h264_720.mp4",
+          "image": "https://eleven-public-cdn.elevenlabs.io/payloadcms/5c780a7pweq-xQc-MCP-cover-v2-16x9.webp",
+          "published": "2026-12-16T12:00:00+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261217-pm-0.jpg",
+        "cards/20261217-pm-1.mp4",
+        "cards/20261217-pm-2.mp4"
+      ]
+    },
+    {
       "id": "20261217-am",
       "date": "2026-12-17",
       "slot": "아침",
