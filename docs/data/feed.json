@@ -7,6 +7,36 @@
   },
   "posts": [
     {
+      "id": "20261218-am",
+      "date": "2026-12-18",
+      "slot": "아침",
+      "caption_intro": "오늘은 입모양과 음악이 바뀌었어요 🎬",
+      "question": "내 현장 영상, 어떤 언어로 바꾸고 싶나요?",
+      "cards": [
+        {
+          "product": "Eleven Lipsync",
+          "headline": "입모양이 더빙에 맞춰져요",
+          "body": "더빙 영상에 립싱크를 API 한 번으로 입혀요.\n화자마다 입모양을 오디오에 맞춰주거든요.\n안전교육 영상을 외국어로 바꿔보세요.",
+          "media_label": "립싱크 데모",
+          "tags": [
+            "영상",
+            "음성"
+          ],
+          "source": "ElevenLabs",
+          "url": "https://elevenlabs.io/blog/eleven-lipsync",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://eleven-public-cdn.elevenlabs.io/payloadcms/video-derived/6b23e17d479ff7f94c9382b4/h264_720.mp4",
+          "image": "https://eleven-public-cdn.elevenlabs.io/payloadcms/ctbj8g7so9u-eleven-lipsync-blog-cover-16x9.webp",
+          "published": "2026-12-17T17:00:00+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261218-am-0.jpg",
+        "cards/20261218-am-1.mp4"
+      ]
+    },
+    {
       "id": "20261217-pm",
       "date": "2026-12-17",
       "slot": "저녁",
