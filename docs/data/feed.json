@@ -10,31 +10,30 @@
       "id": "20261217-am",
       "date": "2026-12-17",
       "slot": "아침",
-      "caption_intro": "🎵 AI 음악부터 업무 자동화까지",
-      "question": "오늘 소식 중 현장에 쓰고 싶은 건?",
+      "caption_intro": "🎵 음악부터 업무 자동화까지 소식",
+      "question": "가장 써보고 싶은 기능은 뭔가요?",
       "cards": [
         {
           "product": "Lyria 4",
-          "headline": "곡의 한 레이어만 고쳐요",
-          "body": "스템 하나만 골라 고치고 곡을 늘릴 수 있어요.\n가사도 번역하는데 나머지 믹스는 그대로예요.\n현장 안내 방송도 언어별로 바꿔보세요.",
+          "headline": "곡의 한 층만 골라 고쳐요",
+          "body": "한 레이어만 골라 고치고 곡을 이어 늘려요.\n가사도 번역하는데 멜로디는 그대로예요.\n현장 안내 방송을 언어별로 만들어보세요.",
           "media_label": "Lyria 4 스템 편집",
           "tags": [
-            "음성",
-            "멀티모달"
+            "음성"
           ],
           "source": "Google DeepMind",
           "url": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
-          "video_url": "https://www.youtube.com/watch?v=a22ukUDFHgY",
-          "youtube_id": "a22ukUDFHgY",
+          "video_url": "https://www.youtube.com/watch?v=7xRooahzm-8",
+          "youtube_id": "7xRooahzm-8",
           "video_file_url": "",
           "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/lyria_blog_social-share_16-9.width-1300.png",
-          "published": "2026-12-16T18:15:50+00:00"
+          "published": "2026-12-15T18:01:30+00:00"
         },
         {
-          "product": "Gemini Live 1",
-          "headline": "AI와 대화가 더 자연스러워요",
-          "body": "Gemini Live 1과 Duplex 1이 나왔어요.\n자연스러운 대화가 핵심이에요.\n손이 바쁜 현장에서 말로 물어보세요.",
-          "media_label": "Gemini Live 대화",
+          "product": "Gemini Live 1, Duplex 1",
+          "headline": "대화가 더 자연스러워져요",
+          "body": "Gemini Live 1과 Live Duplex 1이 나왔어요.\n더 자연스러운 대화를 내세운 발표예요.\n손이 바쁜 현장에서 말로 물어볼 날이 가까워요.",
+          "media_label": "Gemini Live 발표",
           "tags": [
             "음성",
             "멀티모달"
@@ -49,9 +48,9 @@
         },
         {
           "product": "Gemini 4",
-          "headline": "AI가 양자 난제를 증명했어요",
-          "body": "스탠퍼드 교수가 Gemini로 6주 만에 증명을 마쳤어요.\n3D 양자 메모리가 가능하다고 Lean으로 검증했죠.\n복잡한 설계 검증에도 써보세요.",
-          "media_label": "Gemini 4 과학 연구",
+          "headline": "Gemini 4가 증명을 도왔어요",
+          "body": "스탠퍼드 교수가 6주 만에 증명을 마무리했어요.\nGemini와 Lean으로 수학적 검증까지 했거든요.\n복잡한 설계 검증에도 써볼 만해요.",
+          "media_label": "양자 메모리 증명",
           "tags": [
             "에이전트",
             "코딩"
@@ -65,68 +64,21 @@
           "published": "2026-12-15T17:53:30+00:00"
         },
         {
-          "product": "ChatGPT 업무 연결",
-          "headline": "메일과 일정으로 회의 준비",
-          "body": "메일, 메시지, 일정을 엮어 회의 브리핑을 만들어요.\n컴퓨터 사용으로 경비 보고서도 채우죠.\n현장 일일 보고서 작성에 써보세요.",
-          "media_label": "ChatGPT 앱 연결",
+          "product": "Google Flow",
+          "headline": "Flow에 창작 에이전트가 왔어요",
+          "body": "Flow에 더 도움이 되는 창작 에이전트가 들어왔어요.\n자세한 기능은 공식 소개 영상에서 볼 수 있어요.\n제품 소개 영상 기획에 써보세요.",
+          "media_label": "Flow 창작 에이전트",
           "tags": [
+            "영상",
             "에이전트"
           ],
-          "source": "OpenAI",
-          "url": "https://www.youtube.com/watch?v=liKb8Gef6F0",
-          "video_url": "https://www.youtube.com/watch?v=liKb8Gef6F0",
-          "youtube_id": "liKb8Gef6F0",
+          "source": "Google AI",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-agent-preview/",
+          "video_url": "",
+          "youtube_id": "",
           "video_file_url": "",
-          "image": "https://i.ytimg.com/vi/liKb8Gef6F0/hqdefault.jpg",
-          "published": "2026-12-15T18:00:41+00:00"
-        },
-        {
-          "product": "ChatGPT 아티팩트",
-          "headline": "회의 메모가 슬라이드가 돼요",
-          "body": "메모로 프로젝트 계획과 슬라이드를 만들어요.\n팀 템플릿을 쓰고 공유용 사이트도 만들죠.\n작업 표준서 초안에 써보세요.",
-          "media_label": "메모에서 결과물로",
-          "tags": [
-            "에이전트"
-          ],
-          "source": "OpenAI",
-          "url": "https://www.youtube.com/watch?v=K2RBo4Sety4",
-          "video_url": "https://www.youtube.com/watch?v=K2RBo4Sety4",
-          "youtube_id": "K2RBo4Sety4",
-          "video_file_url": "",
-          "image": "https://i.ytimg.com/vi/K2RBo4Sety4/hqdefault.jpg",
-          "published": "2026-12-15T18:00:41+00:00"
-        },
-        {
-          "product": "ChatGPT 예약 작업",
-          "headline": "반복 업무를 맡겨두세요",
-          "body": "매주 월요일 덱 갱신 같은 작업을 예약할 수 있어요.\n공유 전에 검토할 초안도 받거든요.\n주간 생산 현황 보고에 써보세요.",
-          "media_label": "ChatGPT 자동화",
-          "tags": [
-            "에이전트"
-          ],
-          "source": "OpenAI",
-          "url": "https://www.youtube.com/watch?v=UyZe41IiQzU",
-          "video_url": "https://www.youtube.com/watch?v=UyZe41IiQzU",
-          "youtube_id": "UyZe41IiQzU",
-          "video_file_url": "",
-          "image": "https://i.ytimg.com/vi/UyZe41IiQzU/hqdefault.jpg",
-          "published": "2026-12-15T18:00:41+00:00"
-        },
-        {
-          "product": "ChatGPT Space",
-          "headline": "팀과 같이 문서를 고쳐요",
-          "body": "Space에서 문서와 슬라이드를 함께 편집해요.\n댓글을 남기면 ChatGPT가 고쳐주죠.\n교대 근무 인수인계에 써보세요.",
-          "media_label": "ChatGPT 팀 협업",
-          "tags": [
-            "에이전트"
-          ],
-          "source": "OpenAI",
-          "url": "https://www.youtube.com/watch?v=o4oo7AF8Jzc",
-          "video_url": "https://www.youtube.com/watch?v=o4oo7AF8Jzc",
-          "youtube_id": "o4oo7AF8Jzc",
-          "video_file_url": "",
-          "image": "https://i.ytimg.com/vi/o4oo7AF8Jzc/hqdefault.jpg",
-          "published": "2026-12-15T18:00:41+00:00"
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/GoogleFlowAgent_BlogHero_FINAL_2784x1566.width-1300.png",
+          "published": "2026-12-15T18:00:00+00:00"
         }
       ],
       "images": [
@@ -134,10 +86,7 @@
         "cards/20261217-am-1.mp4",
         "cards/20261217-am-2.mp4",
         "cards/20261217-am-3.mp4",
-        "cards/20261217-am-4.jpg",
-        "cards/20261217-am-5.jpg",
-        "cards/20261217-am-6.jpg",
-        "cards/20261217-am-7.jpg"
+        "cards/20261217-am-4.mp4"
       ]
     }
   ]
