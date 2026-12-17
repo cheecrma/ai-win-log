@@ -77,7 +77,8 @@ def _page_time(page: str) -> datetime | None:
     """글 페이지에서 게시일을 찾는다. 메타 태그, 구조화 데이터, time 태그, 본문 날짜 순."""
     raw = (_meta(page, "article:published_time")
            or (re.search(r'"datePublished"\s*:\s*"([^"]+)"', page) or [None, ""])[1]
-           or (re.search(r'<time[^>]+datetime=["\']([^"\']+)', page, re.I) or [None, ""])[1])
+           or (re.search(r'<time[^>]+datetime=["\']([^"\']+)', page, re.I) or [None, ""])[1]
+           or (re.search(r'"date"\s*:\s*"(20\d\d-\d\d-\d\dT[^"]+)"', page) or [None, ""])[1])
     if raw:
         try:
             dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
@@ -87,6 +88,12 @@ def _page_time(page: str) -> datetime | None:
     m = re.search(rf"({MONTHS}) (\d{{1,2}}), (20\d\d)", TAG_RE.sub(" ", page))
     if m:
         return datetime.strptime(" ".join(m.groups()), "%B %d %Y").replace(tzinfo=timezone.utc)
+    m = re.search(r"(20\d\d)\s?[.\-/년]\s?(\d{1,2})\s?[.\-/월]\s?(\d{1,2})", TAG_RE.sub(" ", page))
+    if m:  # 한국식 날짜 (2026.12.17, 2026년 12월 17일)
+        try:
+            return datetime(*map(int, m.groups()), tzinfo=timezone.utc)
+        except ValueError:
+            pass
     return None
 
 
