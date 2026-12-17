@@ -39,7 +39,7 @@
     {
       "name": "Microsoft AI",
       "type": "blog",
-      "url": "https://blogs.microsoft.com/ai/feed/"
+      "url": "https://news.microsoft.com/source/topics/ai/feed/"
     },
     {
       "name": "NVIDIA",
@@ -55,6 +55,48 @@
       "name": "Hugging Face",
       "type": "blog",
       "url": "https://huggingface.co/blog/feed.xml"
+    },
+    {
+      "name": "Apple Machine Learning",
+      "type": "blog",
+      "url": "https://machinelearning.apple.com/rss.xml"
+    },
+    {
+      "name": "Mistral AI",
+      "type": "blog",
+      "url": "https://mistral.ai/news/rss"
+    },
+    {
+      "name": "Stability AI",
+      "type": "blog",
+      "url": "https://stability.ai/news-updates?format=rss"
+    },
+    {
+      "name": "Qwen (Alibaba)",
+      "type": "blog",
+      "url": "https://qwenlm.github.io/blog/index.xml"
+    },
+    {
+      "name": "ElevenLabs",
+      "type": "blog",
+      "url": "https://elevenlabs.io/blog/rss.xml"
+    },
+    {
+      "name": "GitHub",
+      "type": "blog",
+      "url": "https://github.blog/feed/"
+    },
+    {
+      "name": "Anthropic",
+      "type": "page",
+      "url": "https://www.anthropic.com/news",
+      "pattern": "^/news/(?!announcements$|features$|policy$|research$|product$|societal-impacts$|economic-futures$)[a-z0-9-]+$"
+    },
+    {
+      "name": "Meta AI",
+      "type": "page",
+      "url": "https://ai.meta.com/blog/",
+      "pattern": "^/blog/[a-z0-9-]+/?$"
     },
     {
       "name": "OpenAI YouTube",
