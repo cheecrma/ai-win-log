@@ -14,7 +14,7 @@ from .collect import collect
 from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, load_config, load_json,
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
-from .instagram import post_instagram, refresh_token
+from .instagram import comment_latest, post_instagram, refresh_token
 from .media import prepare
 from .render import render_post
 from .telegram import post_telegram
@@ -140,5 +140,7 @@ if __name__ == "__main__":
         rerender(sys.argv[2])
     elif cmd == "rebuild":
         rebuild(sys.argv[2])
+    elif cmd == "comment":
+        comment_latest(sys.argv[2])
     else:
         {"build": build, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()
