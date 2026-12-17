@@ -189,19 +189,24 @@ def _fresh(key: str, path: Path) -> bool:
     return True
 
 
-def prepare(card: dict, key: str) -> dict:
+def prepare(card: dict, key: str, video_only: bool = False) -> dict:
     """카드에 쓸 미디어를 준비해 {'kind': 'video'|'image'|'none', 'path': 로컬 경로}로 돌려준다."""
     TMP.mkdir(parents=True, exist_ok=True)
     candidates = [card["video_file_url"]] if card.get("video_file_url") else []
     if card.get("url"):
         candidates += [u for u in find_page_videos(card["url"]) if u not in candidates]
     for n, vurl in enumerate(candidates):
-        if _blocked(vurl):
+        used_v = _USED.setdefault(key.rsplit("-", 1)[0] + "#video", set())
+        if _blocked(vurl) or vurl in used_v:
             continue
         clip = TMP / f"{key}-clip{n}.mp4"
         if _trim_clip(vurl, clip) and _video_ok(clip):
+            used_v.add(vurl)
             print("[영상]", key, vurl[:120])
             return {"kind": "video", "path": clip}
+    if video_only:
+        print("[영상 없음, 제외]", card.get("product", ""), card.get("url", ""))
+        return {"kind": "none", "path": None}
     # 영상이 없으면: 본문 속 그림 캡처 → 대표 이미지(og:image) → 본문 화면 캡처
     if card.get("url"):
         shot = TMP / f"{key}-el.png"
