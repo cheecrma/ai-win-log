@@ -57,8 +57,8 @@ def _enrich_from_page(url: str) -> dict:
     return out
 
 
-def collect(cfg: dict) -> list[dict]:
-    seen = load_json(SEEN_JSON, {})
+def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
+    seen = {} if ignore_seen else load_json(SEEN_JSON, {})
     since = now_kst() - timedelta(hours=cfg.get("lookback_hours", 36))
     items: list[dict] = []
 
