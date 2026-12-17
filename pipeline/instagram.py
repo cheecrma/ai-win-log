@@ -6,7 +6,7 @@ import requests
 
 from .common import env
 
-GRAPH = "https://graph.instagram.com/v25.0"
+GRAPH = "https://graph.facebook.com/v25.0" if env("IG_ACCESS_TOKEN").startswith("EAA") else "https://graph.instagram.com/v25.0"
 
 
 def _wait_public(url: str, minutes: int = 10) -> bool:
