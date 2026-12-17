@@ -2,5 +2,9 @@
   "20261217-am": {
     "telegram": false,
     "instagram": false
+  },
+  "20261217-pm": {
+    "telegram": false,
+    "instagram": true
   }
 }
