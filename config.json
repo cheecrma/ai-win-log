@@ -1,13 +1,14 @@
 {
   "brand": "AI WIN LOG",
-  "tagline": "AI 시대에서 이기기 위한 기록",
+  "tagline": "AI 시대에서 승리하기 위한 기록",
   "site_url": "https://cheecrma.github.io/ai-win-log/",
   "instagram_handle": "ai.winlog",
   "telegram_channel_url": "",
   "angle": "제조업과 현장 실무자 관점에서 바로 써볼 수 있는 활용 아이디어",
-  "max_cards": 5,
+  "target_cards": 7,
+  "max_cards": 9,
   "lookback_hours": 36,
-  "max_candidates": 40,
+  "max_candidates": 60,
   "instagram_ai_label": false,
   "hashtags": [
     "#AIWINLOG",
