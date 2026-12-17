@@ -46,4 +46,4 @@ def post_id(dt: datetime) -> str:
 
 
 def env(name: str, default: str = "") -> str:
-    return os.environ.get(name, default).strip()
+    return (os.environ.get(name) or "").strip() or default
