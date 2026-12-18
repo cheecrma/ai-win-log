@@ -170,6 +170,89 @@ def _screenshot(url: str, dest: Path, element: bool = True) -> bool:
         return False
 
 
+HIDE_FIXED_JS = """() => {
+    for (const el of document.querySelectorAll('body *')) {
+        const p = getComputedStyle(el).position;
+        if (p === 'fixed' || p === 'sticky') el.style.setProperty('display', 'none', 'important');
+    }
+    for (const el of [document.documentElement, document.body]) el.style.setProperty('overflow', 'auto', 'important');
+}"""
+START_JS = """() => {
+    const h = document.querySelector('article h1, main h1, h1');
+    return h ? Math.max(0, h.getBoundingClientRect().top + window.scrollY - 60) : 0;
+}"""
+SCROLL_JS = """(dist) => new Promise(done => {
+    const y0 = window.scrollY, t0 = performance.now(), dur = %d;
+    const step = t => {
+        const k = Math.min(1, (t - t0) / dur);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        window.scrollTo(0, y0 + dist * e);
+        if (k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+})""" % (CLIP_SECONDS * 1000)
+
+
+def page_scroll_clip(url: str, dest: Path) -> bool:
+    """데모 영상이 없을 때: 공식 글 페이지를 위에서 아래로 천천히 내리는 화면을 7초 영상으로 녹화한다."""
+    if not url or _blocked(url):
+        return False
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return False
+    import time
+    rec = TMP / f"{dest.stem}-rec"
+    rec.mkdir(parents=True, exist_ok=True)
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            ctx = b.new_context(viewport={"width": 1280, "height": 800}, user_agent=BROWSER_UA,
+                                record_video_dir=str(rec), record_video_size={"width": 1280, "height": 800})
+            pg = ctx.new_page()
+            t0 = time.monotonic()
+            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
+            pg.wait_for_timeout(3500)
+            if any(t in (pg.title() or "").lower() for t in BLOCK_TITLES):
+                print("[스크롤 영상 차단]", url)
+                ctx.close()
+                b.close()
+                return False
+            pg.evaluate(HIDE_FIXED_JS)  # 쿠키 배너, 고정 메뉴처럼 화면을 가리는 요소 숨김
+            top = pg.evaluate(START_JS)
+            pg.evaluate(f"window.scrollTo(0, {top})")
+            pg.wait_for_timeout(1200)
+            start = time.monotonic() - t0
+            height = pg.evaluate("document.documentElement.scrollHeight")
+            dist = max(0, min(2600, height - top - 800))
+            pg.evaluate(SCROLL_JS, dist)
+            pg.wait_for_timeout(400)
+            video = pg.video
+            ctx.close()
+            raw = video.path() if video else None
+            b.close()
+        if not raw:
+            return False
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-i", str(raw),
+               "-t", str(CLIP_SECONDS), "-an", "-vf", "scale=1280:-2", "-c:v", "libx264",
+               "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", str(dest)]
+        ok = subprocess.run(cmd, timeout=180).returncode == 0
+        return ok and dest.exists() and _video_ok(dest)
+    except Exception as e:  # 녹화 실패는 치명적이지 않음
+        print("[스크롤 영상 실패]", url, e)
+        return False
+
+
+def scroll_fill(card: dict, key: str) -> dict:
+    """영상 카드가 모자랄 때 채우는 용도: 공식 글 페이지 스크롤 영상."""
+    TMP.mkdir(parents=True, exist_ok=True)
+    clip = TMP / f"{key}-scroll.mp4"
+    if page_scroll_clip(card.get("url", ""), clip):
+        print("[스크롤 영상]", key, card.get("url", "")[:120])
+        return {"kind": "video", "path": clip}
+    return {"kind": "none", "path": None}
+
+
 _USED: dict[str, set] = {}
 
 
