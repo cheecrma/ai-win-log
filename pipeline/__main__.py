@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from .common import KST
 
 from .collect import collect
-from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, load_config, load_json,
+from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, load_config, load_json,
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
 from .instagram import comment_latest, post_instagram, refresh_token
@@ -35,12 +35,16 @@ def rebuild(pid: str) -> None:
 
 def build(at: datetime | None = None, fresh: bool = False) -> None:
     cfg = load_config()
-    dt = at or now_kst()
+    dt = at or current_slot()
+    print("[회차]", post_id(dt))
     if load_json(STATE_JSON, {}).get(post_id(dt), {}).get("instagram"):
         print("[건너뜀] 이번 회차는 이미 인스타에 게시됨:", post_id(dt))
         return
     candidates = collect(cfg, ignore_seen=fresh)
     print(f"[후보] {len(candidates)}건")
+    if not candidates:
+        print("[결과] 새 글이 없어 이번 회차는 건너뜀")
+        return
 
     result = curate(cfg, candidates)
 
