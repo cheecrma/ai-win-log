@@ -6,8 +6,9 @@
   "telegram_channel_url": "",
   "angle": "제조업과 현장 실무자 관점에서 바로 써볼 수 있는 활용 아이디어",
   "target_cards": 7,
+  "min_cards": 5,
   "max_cards": 9,
-  "lookback_hours": 36,
+  "lookback_hours": 72,
   "max_candidates": 60,
   "pool_cards": 15,
   "video_only": true,
@@ -124,6 +125,40 @@
       "type": "page",
       "url": "https://www.upstage.ai/blog",
       "pattern": "^/blog/en/[a-z0-9-]+$"
+    },
+    {
+      "name": "Runway",
+      "type": "page",
+      "url": "https://runway.com/news",
+      "pattern": "^/(news/(?:company-news|research|developers)/[a-z0-9.-]+|research/introducing-[a-z0-9.-]+)$"
+    },
+    {
+      "name": "Luma AI",
+      "type": "page",
+      "url": "https://lumalabs.ai/news",
+      "pattern": "^/news/(?![a-z0-9-]*(?:statistics|alternatives|tools|companies|trends|leader|platforms|generators|extenders|-vs-))[a-z0-9-]+$"
+    },
+    {
+      "name": "Black Forest Labs",
+      "type": "page",
+      "url": "https://bfl.ai/blog",
+      "pattern": "^/blog/[a-z0-9-]+$"
+    },
+    {
+      "name": "HeyGen",
+      "type": "page",
+      "url": "https://www.heygen.com/blog",
+      "pattern": "^/blog/(?:introducing|announcing)-[a-z0-9-]+$"
+    },
+    {
+      "name": "Suno",
+      "type": "blog",
+      "url": "https://suno.com/blog/rss.xml"
+    },
+    {
+      "name": "Google Labs",
+      "type": "blog",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/rss/"
     },
     {
       "name": "OpenAI YouTube",
