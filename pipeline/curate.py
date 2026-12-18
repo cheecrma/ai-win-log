@@ -125,7 +125,8 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
             "media_label": _strip_marks(card.get("media_label", "")),
             "tags": card.get("tags", [])[:3],
             "source": main["source"].replace(" YouTube", ""),
-            "url": next((s["url"] for s in srcs if s["type"] == "blog"), main["url"]),
+            "url": next((s["url"] for s in srcs if s["type"] == "blog"),
+                        next((s["page_url"] for s in srcs if s.get("page_url")), main["url"])),
             "video_url": main["url"] if main["type"] == "youtube" else (
                 f"https://www.youtube.com/watch?v={main['youtube_id']}" if main["youtube_id"] else ""),
             "youtube_id": main["youtube_id"],
