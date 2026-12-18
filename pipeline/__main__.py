@@ -15,7 +15,7 @@ from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, 
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
 from .instagram import comment_latest, post_instagram, refresh_token
-from .media import prepare
+from .media import prepare, scroll_fill
 from .render import render_post
 from .telegram import post_telegram
 
@@ -46,14 +46,21 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
         print("[결과] 새 글이 없어 이번 회차는 건너뜀")
         return
 
-    result = curate(cfg, candidates)
+    # 최근 3일 안에 소개한 제품은 다시 고르지 않도록 알려준다
+    since = (dt - timedelta(days=3)).strftime("%Y-%m-%d")
+    recent = [c["product"] for p in load_json(FEED_JSON, {"posts": []})["posts"]
+              if p["date"] >= since for c in p["cards"]]
+    result = curate(cfg, candidates, recent)
+    used_ids: set[str] = set()
 
-    # 검토한 후보는 다시 보지 않도록 기록 (14일 보관)
-    seen = load_json(SEEN_JSON, {})
-    for c in candidates:
-        seen[c["id"]] = dt.isoformat()
-    cutoff = (dt - timedelta(days=14)).isoformat()
-    save_json(SEEN_JSON, {k: v for k, v in seen.items() if v >= cutoff})
+    def mark_seen() -> None:
+        # 실제로 쓴 글(과 영상, 화면 모두 못 구한 글)만 다시 보지 않도록 기록한다 (14일 보관).
+        # 안 쓴 글은 lookback_hours 동안 다음 회차 후보로 남는다.
+        seen = load_json(SEEN_JSON, {})
+        for i in used_ids:
+            seen[i] = dt.isoformat()
+        cutoff = (dt - timedelta(days=14)).isoformat()
+        save_json(SEEN_JSON, {k: v for k, v in seen.items() if v >= cutoff})
 
     if not result["cards"]:
         print("[결과] 이번 회차는 새 기능 발표 없음")
@@ -65,7 +72,7 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
             "cards": result["cards"], "dt": dt}
     if cfg.get("video_only"):
         # 데모 영상을 확보한 카드만 중요도 순서대로 target_cards장까지 쓴다
-        kept, medias = [], []
+        kept, medias, missed = [], [], []
         for c in post["cards"]:
             if len(kept) >= cfg.get("target_cards", 7):
                 break
@@ -73,12 +80,28 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
             if m["kind"] == "video":
                 kept.append(c)
                 medias.append(m)
+            else:
+                missed.append(c)
+        # 영상 카드가 min_cards장보다 적으면 공식 글 페이지 스크롤 영상으로 채운다
+        for c in missed:
+            if len(kept) >= cfg.get("min_cards", 5):
+                break
+            m = scroll_fill(c, f"{pid}-{len(kept) + 1}")
+            if m["kind"] == "video":
+                kept.append(c)
+                medias.append(m)
+            else:
+                used_ids.update(c.get("ids", []))  # 영상도 화면도 못 구한 글은 다시 시도하지 않는다
         post["cards"] = kept
+        used_ids.update(i for c in kept for i in c.get("ids", []))
+        mark_seen()
         if not kept:
             print("[결과] 영상이 있는 발표가 없어 이번 회차는 건너뜀")
             return
     else:
         medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
+        used_ids.update(i for c in post["cards"] for i in c.get("ids", []))
+        mark_seen()
     print("[미디어]", [m["kind"] for m in medias])
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
