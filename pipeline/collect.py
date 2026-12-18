@@ -17,6 +17,18 @@ OG_IMAGE_RE2 = re.compile(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=[
 OG_VIDEO_RE = re.compile(r'<meta[^>]+property=["\']og:video(?::url|:secure_url)?["\'][^>]+content=["\']([^"\']+\.mp4[^"\']*)', re.I)
 MP4_RE = re.compile(r'(?:src|href)=["\'](https://[^"\']+?\.mp4)(?:\?[^"\']*)?["\']', re.I)
 TAG_RE = re.compile(r"<[^>]+>")
+URL_RE = re.compile(r"https?://[^\s<>\"')]+")
+SOCIAL_RE = re.compile(r"(youtube\.com|youtu\.be|twitter\.com|//x\.com|instagram\.com|linkedin\.com|"
+                       r"facebook\.com|tiktok\.com|discord\.(?:gg|com)|threads\.net|reddit\.com)", re.I)
+
+
+def _official_link(desc: str) -> str:
+    """유튜브 영상 설명에서 공식 발표 글 링크(소셜 링크 제외)를 찾는다."""
+    for u in URL_RE.findall(desc or ""):
+        u = u.rstrip(".,;")
+        if not SOCIAL_RE.search(u):
+            return u
+    return ""
 
 
 def _clean(text: str, limit: int = 1200) -> str:
@@ -184,6 +196,7 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
                 "image": "",
                 "youtube_id": "",
                 "video_file_url": "",
+                "page_url": "",
             }
             if feed["type"] == "youtube":
                 vid = e.get("yt_videoid") or (YT_ID_RE.search(url).group(1) if YT_ID_RE.search(url) else "")
@@ -191,6 +204,7 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
                 item["image"] = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""
                 desc = e.get("media_description") or ""
                 item["summary"] = _clean(desc) or item["summary"]
+                item["page_url"] = _official_link(desc)
             items.append(item)
             count += 1
         print(f"[수집] {feed['name']}: 새 글 {count}건")
@@ -202,4 +216,9 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
     for it in items:
         if it["type"] == "blog":
             it.update({k: v for k, v in _enrich_from_page(it["url"]).items() if v})
+        elif it["type"] == "youtube" and it.get("page_url"):
+            # 유튜브 영상은 내려받지 않으므로, 설명 속 공식 글에서 데모 영상 파일을 찾는다
+            found = _enrich_from_page(it["page_url"])
+            if found.get("video_file_url"):
+                it["video_file_url"] = found["video_file_url"]
     return items
