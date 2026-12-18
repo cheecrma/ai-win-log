@@ -10,6 +10,7 @@ SYSTEM = """당신은 인스타그램 AI 트렌드 카드뉴스 편집자입니�
 후보 목록(각 사 공식 블로그, 공식 YouTube 발표) 중에서 "이제 이게 된다"를 말할 수 있는 새 기능, 새 모델, 새 데모만 고릅니다.
 
 선별 규칙
+- 매 회차 최소 {min_cards}장은 게시해야 하니, 후보가 충분하면 {min_cards}장 이상 고릅니다. 큰 발표가 적은 날은 기존 제품의 새 기능 업데이트, 실사용 데모, 연구 데모까지 넓혀서 고릅니다.
 - 쓸 만한 발표를 중요한 순서대로 최대 {pool_cards}장까지 카드로 만듭니다. 실제 게시는 이 중 시연 영상을 구한 앞쪽 {target_cards}장 안팎만 쓰므로, 순서가 곧 우선순위입니다. 해당 없으면 빈 배열.
 - 실제 시연 영상이 있을 법한 발표(제품 데모, 기능 소개 영상이 담긴 공식 블로그 글, has_video가 true인 후보)를 앞에 둡니다. 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
 - 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
@@ -88,7 +89,7 @@ def _strip_marks(s: str) -> str:
     return s.replace("·", ", ").replace("—", ", ").replace("–", "-").strip()
 
 
-def curate(cfg: dict, candidates: list[dict]) -> dict:
+def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -> dict:
     empty = {"caption_intro": "", "question": "", "cards": []}
     if not candidates:
         return empty
@@ -99,9 +100,12 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
         for c in candidates
     ]
     system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
-                           pool_cards=cfg.get("pool_cards", 15),
+                           pool_cards=cfg.get("pool_cards", 15), min_cards=cfg.get("min_cards", 5),
                            angle=cfg.get("angle", "실무 활용 아이디어"))
     user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
+    if recent:
+        user += ("\n\n최근 3일 안에 이미 소개한 제품입니다. 같은 발표를 다룬 후보는 고르지 않습니다. "
+                 "같은 제품이라도 확실히 새로운 기능 발표면 고를 수 있습니다:\n" + ", ".join(recent))
     result = None
     for _ in range(3):  # 형식이 깨지면 다시 요청
         result = _parse_json(_call_llm(system, user))
@@ -119,6 +123,7 @@ def curate(cfg: dict, candidates: list[dict]) -> dict:
         srcs = [by_id[i] for i in ids]
         main = next((s for s in srcs if s["youtube_id"] or s.get("video_file_url")), srcs[0])
         cards.append({
+            "ids": ids,
             "product": _strip_marks(card.get("product", "")),
             "headline": _strip_marks(card.get("headline", "")),
             "body": _strip_marks(card.get("body", "")),
