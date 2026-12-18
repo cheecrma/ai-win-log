@@ -7,6 +7,120 @@
   },
   "posts": [
     {
+      "id": "20261218-pm",
+      "date": "2026-12-18",
+      "slot": "저녁",
+      "caption_intro": "🎶 노래 더빙부터 손목 위 AI까지",
+      "question": "오늘 소식 중 가장 써보고 싶은 건?",
+      "cards": [
+        {
+          "ids": [
+            "a3e56ad4ab5fad0f"
+          ],
+          "product": "Eleven Dubbing v2.5",
+          "headline": "노래도 더빙하는 AI가 나왔어요",
+          "body": "노래와 영상을 90개 이상 언어로 더빙해요.\n원래 목소리와 연기는 그대로 살려요.\n안전 교육 영상을 언어별로 만들어보세요.",
+          "media_label": "노래 더빙 데모",
+          "tags": [
+            "음성",
+            "영상"
+          ],
+          "source": "ElevenLabs",
+          "url": "https://elevenlabs.io/blog/eleven-dubbing-v2-5",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://eleven-public-cdn.elevenlabs.io/payloadcms/video-derived/6b2038dcb02a2bf1a7c131b0/h264_720.mp4",
+          "image": "https://eleven-public-cdn.elevenlabs.io/payloadcms/z7j25syff0s-Blog-cover.webp",
+          "published": "2026-12-15T12:00:00+00:00"
+        },
+        {
+          "ids": [
+            "baf7193e75c14529"
+          ],
+          "product": "NVIDIA Omniverse",
+          "headline": "아이디어가 시뮬레이션이 돼요",
+          "body": "에이전트에게 시키면 시뮬레이션 앱이 만들어져요.\n에셋 조립부터 동작 확인까지 도와주죠.\n설비 배치를 먼저 가상에서 돌려보세요.",
+          "media_label": "Omniverse 데모",
+          "tags": [
+            "에이전트",
+            "로보틱스"
+          ],
+          "source": "NVIDIA",
+          "url": "https://blogs.nvidia.com/blog/developers-simulation-frontier-ai-agents/",
+          "video_url": "https://www.youtube.com/watch?v=I4X91GKLgNk",
+          "youtube_id": "I4X91GKLgNk",
+          "video_file_url": "https://blogs.nvidia.com/wp-content/uploads/2026/10/omniverse-overall-ov-x-astra-1920x1080-1.mp4",
+          "image": "https://blogs.nvidia.com/wp-content/uploads/2026/10/Copy-of-nvidia-ov-x-astra-4up-KV-r1-press-4k-r2-1680x945.png",
+          "published": "2026-12-17T17:00:35+00:00"
+        },
+        {
+          "ids": [
+            "ba2aeecae33d96a7"
+          ],
+          "product": "Ash 로봇팔",
+          "headline": "8GB 젯슨이 로봇팔을 움직여요",
+          "body": "작은 Jetson 8GB 보드가 실제 로봇팔을 구동해요.\n동작은 시뮬레이션에서 익혔어요.\n단순 반복 작업 라인에 응용해보세요.",
+          "media_label": "Jetson 로봇팔",
+          "tags": [
+            "로보틱스"
+          ],
+          "source": "Hugging Face",
+          "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-on-a-real-robot-arm",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://cdn-uploads.huggingface.co/production/uploads/68aea9113e6515ab6246bc1a/ZDcgjs7wMMQBqEwgHW0el.mp4",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/668e37fd9c9aa124a3c867e8/B6XIdSgjxasvDx-HgSSHe.png",
+          "published": "2026-12-15T15:47:52+00:00"
+        },
+        {
+          "ids": [
+            "839530fbda4853bd"
+          ],
+          "product": "Google Finance iOS",
+          "headline": "구글 파이낸스 앱, iOS 출시",
+          "body": "새 Google Finance 앱이 iOS에 나왔어요.\n실시간 데이터로 포트폴리오를 보고 AI 인사이트를 받죠.\n원자재 시세 확인에 써보세요.",
+          "media_label": "iOS 앱 화면",
+          "tags": [
+            "멀티모달"
+          ],
+          "source": "Google AI",
+          "url": "https://blog.google/products-and-platforms/products/search/google-finance-ios-app/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/Finance_iOSApp_SocialShare_2784x1566_1.max-1440x810.png",
+          "published": "2026-12-17T17:00:00+00:00"
+        },
+        {
+          "ids": [
+            "a477465840186f0f"
+          ],
+          "product": "Suno Spin",
+          "headline": "노래를 만들며 바로 다듬어요",
+          "body": "Spin은 노래를 실시간으로 빚어가는 새 방식이에요.\n만드는 도중에 곡의 모양을 잡아갈 수 있죠.\n사내 행사 배경음악을 직접 만들어보세요.",
+          "media_label": "Suno Spin 소개",
+          "tags": [
+            "음성"
+          ],
+          "source": "Suno",
+          "url": "https://suno.com/blog/start-a-spin-a-new-way-to-create-on-suno",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn.sanity.io/images/cl7b1q1i/production/b0988c97434c49a019b6e8c889add04617a09570-1920x1080.png?rect=0,36,1920,1008&w=1200&h=630&fit=crop&auto=format",
+          "published": "2026-12-17T21:05:00+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261218-pm-0.jpg",
+        "cards/20261218-pm-1.mp4",
+        "cards/20261218-pm-2.mp4",
+        "cards/20261218-pm-3.mp4",
+        "cards/20261218-pm-4.mp4",
+        "cards/20261218-pm-5.mp4"
+      ]
+    },
+    {
       "id": "20261218-am",
       "date": "2026-12-18",
       "slot": "아침",
