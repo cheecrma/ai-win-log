@@ -41,6 +41,18 @@ def slot_of(dt: datetime) -> str:
     return "아침" if dt.hour < 12 else "저녁"
 
 
+def current_slot(now: datetime | None = None) -> datetime:
+    """지금 만들어야 할 회차의 기준 시각. 예약 실행이 늦게 시작돼도 원래 회차로 센다.
+    05:00~15:59 실행은 그날 오전(08시), 16:00~23:59는 그날 오후(18시),
+    00:00~04:59는 전날 오후(18시) 회차로 본다."""
+    now = now or now_kst()
+    if 5 <= now.hour < 16:
+        return now.replace(hour=8, minute=0, second=0, microsecond=0)
+    if now.hour >= 16:
+        return now.replace(hour=18, minute=0, second=0, microsecond=0)
+    return (now - timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
+
+
 def post_id(dt: datetime) -> str:
     return dt.strftime("%Y%m%d") + ("-am" if dt.hour < 12 else "-pm")
 
