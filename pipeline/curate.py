@@ -14,6 +14,8 @@ SYSTEM = """당신은 인스타그램 AI 신기술 카드뉴스 편집자입니�
 - 쓸 만한 발표를 중요한 순서대로 최대 {pool_cards}장까지 카드로 만듭니다. 실제 게시는 이 중 시연 영상을 구한 앞쪽 {target_cards}장 안팎만 쓰므로, 순서가 곧 우선순위입니다. 해당 없으면 빈 배열.
 - 실제 시연 영상이 있을 법한 발표(제품 데모, 기능 소개 영상이 담긴 공식 블로그 글, has_video가 true인 후보)를 앞에 둡니다. 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
 - 처음 보는 능력, 눈으로 보면 놀라운 기술(새 모델, 영상, 음성, 이미지 생성, 에이전트, 로봇, 연구 데모)을 앞에 둡니다.
+- hot 값이 있는 후보는 지금 사람들이 몰리는 화제라 앞에 둡니다. Hugging Face 인기 데모는 무엇을 해볼 수 있는 데모인지 알 수 있을 때만 고릅니다.
+- 얼굴 바꾸기, 딥페이크, 성인용 도구, 특정인을 흉내 내는 도구는 고르지 않습니다.
 - 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
 - 이미 나온 모델이 다른 클라우드나 플랫폼에 들어왔다는 소식(예: 어떤 모델이 Bedrock, SageMaker, Azure에서 제공), 사용법 가이드, 튜토리얼, 구축 방법 글, 관리 기능 같은 소소한 기업용 업데이트는 제외합니다.
 - AI와 직접 관련된 발표만 고릅니다. 뉴스룸(삼성전자, SK텔레콤 등)의 일반 회사 소식, 하드웨어 출시, 사회공헌 글은 AI 기능이 핵심이 아니면 제외합니다. 한국 기업 발표도 같은 기준으로 고릅니다.
@@ -100,13 +102,18 @@ def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -
 
     slim = [
         {**{k: c[k] for k in ("id", "source", "type", "title", "published", "summary", "youtube_id")},
-         "has_video": bool(c.get("video_file_url"))}
+         "has_video": bool(c.get("video_file_url")), **({"hot": c["hot"]} if c.get("hot") else {})}
         for c in candidates
     ]
     system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
                            pool_cards=cfg.get("pool_cards", 15), min_cards=cfg.get("min_cards", 5),
                            angle=cfg.get("angle", "실무 활용 아이디어"))
     user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
+    sig = cfg.get("_signals") or {}
+    if sig.get("hn") or sig.get("hf_models"):
+        user += ("\n\n지금 화제인 것(개발자 커뮤니티 Hacker News 인기 글, Hugging Face 인기 모델)입니다. "
+                 "이 목록과 같은 기술을 다루는 후보는 앞에 둡니다. 이 목록 자체는 카드로 만들지 않습니다:\n"
+                 + "\n".join(f"- {x}" for x in sig.get("hn", []) + sig.get("hf_models", [])))
     if recent:
         user += ("\n\n최근 3일 안에 이미 소개한 제품입니다. 같은 발표를 다룬 후보는 고르지 않습니다. "
                  "같은 제품이라도 확실히 새로운 기능 발표면 고를 수 있습니다:\n" + ", ".join(recent))
