@@ -106,13 +106,18 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
     post["images"] = render_post(post, cfg, CARDS_DIR, medias)
-    # 릴스: 실제 데모 영상이 있는 첫 카드로만 세로 영상을 만든다 (스크롤, 이미지 확대 영상뿐이면 이번 회차는 릴스 없음)
+    # 릴스: 매 회차 하나씩 올린다. 고르는 순서는 실제 데모 영상(눈길을 끄는 것) > 화제인 소식 > 카드 순서
     if cfg.get("reels", True):
-        real = [i for i, m in enumerate(medias) if m["kind"] == "video" and not m.get("fill")]
-        if not real:
-            print("[릴스] 실제 데모 영상이 없어 이번 회차는 릴스를 건너뜀")
-        else:
-            i = real[0]
+        vids = [i for i, m in enumerate(medias) if m["kind"] == "video"]
+        hot_ids = {c["id"] for c in candidates if c.get("hot")}
+
+        def reel_rank(i: int) -> tuple:
+            card = post["cards"][i]
+            return (1 if medias[i].get("fill") else 0,
+                    0 if hot_ids & set(card.get("ids", [])) else 1, i)
+
+        if vids:
+            i = min(vids, key=reel_rank)
             reel = CARDS_DIR / f"{pid}-reel.mp4"
             if render_reel(post, cfg, post["cards"][i], medias[i]["path"], reel):
                 post["reel"] = f"cards/{reel.name}"
