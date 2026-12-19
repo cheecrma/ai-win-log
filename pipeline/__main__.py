@@ -106,12 +106,13 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
     post["images"] = render_post(post, cfg, CARDS_DIR, medias)
-    # 릴스: 실제 데모 영상이 있는 첫 카드(없으면 첫 카드)로 세로 영상 하나를 만든다
+    # 릴스: 실제 데모 영상이 있는 첫 카드로만 세로 영상을 만든다 (스크롤, 이미지 확대 영상뿐이면 이번 회차는 릴스 없음)
     if cfg.get("reels", True):
-        vids = [i for i, m in enumerate(medias) if m["kind"] == "video"]
-        real = [i for i in vids if not medias[i].get("fill")]
-        if vids:
-            i = (real or vids)[0]
+        real = [i for i, m in enumerate(medias) if m["kind"] == "video" and not m.get("fill")]
+        if not real:
+            print("[릴스] 실제 데모 영상이 없어 이번 회차는 릴스를 건너뜀")
+        else:
+            i = real[0]
             reel = CARDS_DIR / f"{pid}-reel.mp4"
             if render_reel(post, cfg, post["cards"][i], medias[i]["path"], reel):
                 post["reel"] = f"cards/{reel.name}"
