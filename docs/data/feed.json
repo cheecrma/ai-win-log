@@ -7,6 +7,128 @@
   },
   "posts": [
     {
+      "id": "20261220-am",
+      "date": "2026-12-20",
+      "slot": "아침",
+      "caption_intro": "AI가 보고 듣고 만드는 법이 늘었어요 🎧",
+      "question": "AI가 실시간으로 영상을 보며 대화한다면 뭘 보여주고 싶나요?",
+      "cards": [
+        {
+          "ids": [
+            "423b64b12c4e2e22"
+          ],
+          "product": "GPT-6.3 Astra",
+          "headline": "코딩하고 영상도 보는 AI",
+          "body": "Codex의 Persistent 모드로 3D 모델링 같은 큰 프로젝트를 이어가요.\n프론트엔드 디자인을 보는 눈도 더 날카로워졌어요.\n소리와 영상도 그대로 이해해요.",
+          "media_label": "GPT-6.3 Astra 데모",
+          "tags": [
+            "코딩",
+            "멀티모달",
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=rULRmRt6UT0",
+          "video_url": "https://www.youtube.com/watch?v=rULRmRt6UT0",
+          "youtube_id": "rULRmRt6UT0",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/rULRmRt6UT0/hqdefault.jpg",
+          "published": "2026-12-19T17:04:35+00:00"
+        },
+        {
+          "ids": [
+            "f6a07373e18d2f1f"
+          ],
+          "product": "GPT-Live-1.2",
+          "headline": "영상을 보며 동시에 대화해요",
+          "body": "GPT-Live-1.2가 풀듀플렉스 비디오를 지원해요.\n영상을 주고받는 중에도 대화가 끊기지 않아요.",
+          "media_label": "실시간 영상 대화",
+          "tags": [
+            "멀티모달",
+            "음성",
+            "영상"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/introducing-gpt-live-1-2/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/6ovMGFKAgBbIuf1Mm3ScD0/1df26d1f3c8dad304b3451ec3dee6e3f/chatgpt-voice-cup-social.png?w=1600&h=900&fit=fill",
+          "published": "2026-12-18T16:04:39+00:00"
+        },
+        {
+          "ids": [
+            "06e3645f3028335c"
+          ],
+          "product": "ACE Music V1 Flash",
+          "headline": "설명만 쓰면 노래가 흘러요",
+          "body": "곡 설명과 가사를 넣으면 한 곡이 통째로 나와요.\n만들어지는 대로 실시간 스트리밍으로 들려줘요.",
+          "media_label": "전곡 생성 데모",
+          "tags": [
+            "음성"
+          ],
+          "source": "ACE-Music",
+          "url": "https://huggingface.co/spaces/ACE-Music/ACE-Music-V1-Flash",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/ACE-Music/ACE-Music-V1-Flash.png",
+          "published": "2026-12-09T08:54:07+00:00"
+        },
+        {
+          "ids": [
+            "fe0a751cce310420"
+          ],
+          "product": "Grog3D",
+          "headline": "사진 한두 장이 3D 장면으로",
+          "body": "카메라 위치 정보 없는 사진 한 장이나 몇 장이면 돼요.\n거기서 완전한 3D 장면을 만들어요.",
+          "media_label": "사진에서 3D 복원",
+          "tags": [
+            "이미지",
+            "멀티모달"
+          ],
+          "source": "facebook",
+          "url": "https://huggingface.co/spaces/facebook/grog3d",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/facebook/grog3d.png",
+          "published": "2026-11-26T02:20:12+00:00"
+        },
+        {
+          "ids": [
+            "d21af27cbbc1c3e5"
+          ],
+          "product": "Diffusers.js",
+          "headline": "브라우저에서 영상까지 생성",
+          "body": "WebGPU로 브라우저 안에서 돌아가요.\n이미지와 영상, 음악까지 만들어내요.",
+          "media_label": "WebGPU 생성 데모",
+          "tags": [
+            "이미지",
+            "영상",
+            "음성"
+          ],
+          "source": "webgpu-kernels",
+          "url": "https://huggingface.co/spaces/webgpu-kernels/diffusers.js",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/61b253b7ac5ecaae3d1efe0c/aa48PrWyUB26r5ZhEOK3Q.png",
+          "published": "2026-12-15T08:50:37+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261220-am-0.jpg",
+        "cards/20261220-am-1.mp4",
+        "cards/20261220-am-2.mp4",
+        "cards/20261220-am-3.mp4",
+        "cards/20261220-am-4.mp4",
+        "cards/20261220-am-5.mp4",
+        "cards/20261220-am-end.jpg"
+      ],
+      "reel": "cards/20261220-am-reel.mp4",
+      "reel_card": 1
+    },
+    {
       "id": "20261219-pm",
       "date": "2026-12-19",
       "slot": "저녁",
