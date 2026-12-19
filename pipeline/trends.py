@@ -26,7 +26,7 @@ OFFICIAL = {
     "microsoft.com": "Microsoft AI", "suno.com": "Suno", "cohere.com": "Cohere", "perplexity.ai": "Perplexity",
 }
 # 얼굴 바꾸기, 성인용처럼 소개하지 않을 데모
-BAD_RE = re.compile(r"face[\s_-]?swap|deepfake|nsfw|undress|nude|porn|hentai", re.I)
+BAD_RE = re.compile(r"face[\s_-]?swap|deepfake|nsfw|uncensored|undress|nude|porn|hentai", re.I)
 
 
 def _id(url: str) -> str:
