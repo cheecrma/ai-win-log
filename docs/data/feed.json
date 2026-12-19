@@ -7,6 +7,119 @@
   },
   "posts": [
     {
+      "id": "20261219-am",
+      "date": "2026-12-19",
+      "slot": "아침",
+      "caption_intro": "ChatGPT가 영상을 보며 대화해요 🎥",
+      "question": "영상 보는 AI, 현장에서 어디에 쓰고 싶나요?",
+      "cards": [
+        {
+          "ids": [
+            "8ca9653b2f31063a"
+          ],
+          "product": "GLM 5.4",
+          "headline": "GLM 5.4를 Bedrock에서",
+          "body": "Z.ai의 최신 모델이 Amazon Bedrock에 들어왔어요.\n콘솔과 Python API로 바로 써볼 수 있죠.\nOpenCode에 연결해 현장 스크립트를 짜보세요.",
+          "media_label": "Bedrock 활용 가이드",
+          "tags": [
+            "코딩"
+          ],
+          "source": "AWS Machine Learning",
+          "url": "https://aws.amazon.com/blogs/machine-learning/introducing-glm-5-4-on-amazon-bedrock/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://d2908q01vomqb2.cloudfront.net/artifacts/DBSBlogs/ML-22504/2026-12-08_Goldfish_Legend_Mizuchi.mp4",
+          "image": "https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/12/16/ML-22504-featured-image-1121x630.png",
+          "published": "2026-12-18T19:10:24+00:00"
+        },
+        {
+          "ids": [
+            "ec20de4376eeaa1d"
+          ],
+          "product": "Mistral 5 Nano, Flash",
+          "headline": "Mistral 5 Nano와 Flash",
+          "body": "Mistral 5 시리즈에 Nano와 Flash가 공개됐어요.\n소개 영상이 올라와 있거든요.\n현장 업무에 맞는지 먼저 시험해보세요.",
+          "media_label": "Mistral 5 소개",
+          "tags": [
+            "멀티모달"
+          ],
+          "source": "Mistral AI",
+          "url": "https://mistral.ai/news/mistral-5/",
+          "video_url": "https://www.youtube.com/watch?v=DUl2ZlpAFmM",
+          "youtube_id": "DUl2ZlpAFmM",
+          "video_file_url": "",
+          "image": "https://mistral.ai/cms-media/api/media/file/Property%201%3DLandscape.jpg",
+          "published": "2026-12-17T12:00:06+00:00"
+        },
+        {
+          "ids": [
+            "317a972bc5e966b0"
+          ],
+          "product": "ElevenCreative Apps",
+          "headline": "반복 작업을 앱으로 만들어요",
+          "body": "반복하는 창작 작업을 팀용 도구로 만들어요.\n기성 앱 수백 개도 골라 쓸 수 있죠.\n제품 안내 영상 제작 흐름을 앱으로 묶어보세요.",
+          "media_label": "ElevenCreative Apps",
+          "tags": [
+            "에이전트",
+            "영상"
+          ],
+          "source": "ElevenLabs",
+          "url": "https://elevenlabs.io/blog/elevencreative-apps",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://eleven-public-cdn.elevenlabs.io/payloadcms/thgb8jno7j-Apps-landscape--1-.webp",
+          "published": "2026-12-17T12:00:00+00:00"
+        },
+        {
+          "ids": [
+            "78dc2600cdc6b9ca"
+          ],
+          "product": "AWS Quick",
+          "headline": "대화로 대시보드 완성",
+          "body": "대화만으로 여러 시트 분석을 만들 수 있어요.\n다듬은 뒤 대시보드로 게시하죠.\n생산 실적 리포트를 말로 만들어보세요.",
+          "media_label": "대화형 대시보드",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "AWS Machine Learning",
+          "url": "https://aws.amazon.com/blogs/machine-learning/build-and-refine-dashboards-through-conversation-in-aws-quick/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/12/15/ML-22443-featured-image-1121x630.png",
+          "published": "2026-12-17T21:02:54+00:00"
+        },
+        {
+          "ids": [
+            "66789c94fa772f3b"
+          ],
+          "product": "SageMaker AI optimizer",
+          "headline": "AI 에이전트가 모델 골라줘요",
+          "body": "할 일과 목표 품질만 말하면 돼요.\n에이전트가 계획을 세우고 모델을 시험하죠.\n불량 분류에 맞는 모델을 찾아보세요.",
+          "media_label": "에이전트형 모델 튜닝",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "AWS Machine Learning",
+          "url": "https://aws.amazon.com/blogs/machine-learning/from-baseline-to-best-model-customizing-and-hosting-models-with-sagemaker-ai-optimizer/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://d2908q01vomqb2.cloudfront.net/f1f836cb4ea6efb2a0b1b99f41ad8b103eff4b59/2026/12/14/ML-22437-featured-image-1121x630.png",
+          "published": "2026-12-17T16:02:12+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261219-am-0.jpg",
+        "cards/20261219-am-1.mp4",
+        "cards/20261219-am-2.mp4",
+        "cards/20261219-am-3.mp4",
+        "cards/20261219-am-4.mp4",
+        "cards/20261219-am-5.mp4"
+      ]
+    },
+    {
       "id": "20261218-pm",
       "date": "2026-12-18",
       "slot": "저녁",
