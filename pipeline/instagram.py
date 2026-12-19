@@ -1,5 +1,6 @@
 """인스타그램 캐러셀 게시 (Instagram API with Instagram Login).
 이미지는 공개 URL이어야 하므로 GitHub Pages에 배포된 뒤 실행한다."""
+import re
 import time
 
 import requests
@@ -41,16 +42,27 @@ def build_caption(post: dict, cfg: dict) -> str:
     import datetime as _dt
     wd = WEEKDAYS_KO[_dt.date(y, m, d).weekday()]
     ampm = "오전" if post["slot"] == "아침" else "오후"
-    lines = [f"{y}년 {m}월 {d}일 {wd}요일 {ampm} 정리", ""]
-    if post.get("caption_intro"):
-        lines += [post["caption_intro"], ""]
-    for i, c in enumerate(post["cards"], 1):
+    cards = post["cards"]
+    # 첫 줄은 피드에서 바로 보이는 훅: 실제로 실린 1번 카드의 한 줄
+    hook = cards[0]["headline"] if cards else ""
+    lines = [f"{hook} 외 새 AI {len(cards)}가지 ⚡" if len(cards) > 1 else f"{hook} ⚡", ""]
+    for i, c in enumerate(cards, 1):
         lines.append(f"{i}. {c['product']}: {c['headline']}")
-    if post.get("question"):
-        lines += ["", post["question"]]
-    srcs = list(dict.fromkeys(c.get("source", "") for c in post["cards"] if c.get("source")))
-    lines += ["", "출처: " + ", ".join(srcs) + " 공식 발표",
-              "원문 링크는 댓글에 있어요 👇", "", " ".join(cfg.get("hashtags", []))]
+    lines += ["", "가장 놀라운 건 몇 번이었나요? 댓글로 알려주세요 👇",
+              "", f"📌 매일 오전, 오후 새 AI 기술만 골라 올려요. 팔로우 @{cfg.get('instagram_handle', '')}",
+              "🔖 저장해두면 나중에 다시 보기 편해요"]
+    srcs = list(dict.fromkeys(c.get("source", "") for c in cards if c.get("source")))
+    lines += ["", f"{y}년 {m}월 {d}일 {wd}요일 {ampm} 정리",
+              "출처: " + ", ".join(srcs) + " 공식 발표", "원문 링크는 댓글에 있어요"]
+    # 해시태그: 기본 태그 + 이번 회차 회사 태그(영문 이름만), 너무 많으면 노출에 불리해 12개까지
+    tags = list(cfg.get("hashtags", []))
+    for s_ in srcs:
+        name = s_.replace(" YouTube", "")
+        name = name.split()[0] if re.search(r"[가-힣]", name) else name  # 한글 이름은 첫 단어(삼성전자)만
+        t = "#" + re.sub(r"[^A-Za-z0-9가-힣]", "", name)
+        if len(t) > 2 and t not in tags:
+            tags.append(t)
+    lines += ["", " ".join(tags[:12])]
     return "\n".join(lines)[:2100]
 
 
