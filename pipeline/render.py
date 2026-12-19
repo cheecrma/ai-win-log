@@ -87,7 +87,7 @@ def gradient(size, a, b):
     return Image.composite(Image.new("RGB", size, b), Image.new("RGB", size, a), g)
 
 
-# ---------- 1장: 날짜 표지 ----------
+# ---------- 1장: 표지 (오늘의 대표 소식을 크게, 날짜는 작게) ----------
 def render_cover(post: dict, cfg: dict) -> Image.Image:
     dt = post["dt"]
     img = Image.new("RGB", (W, H), BLACK)
@@ -95,19 +95,25 @@ def render_cover(post: dict, cfg: dict) -> Image.Image:
 
     brand = cfg["brand"].upper()
     spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
-    tag = "정리하기"
+    ampm = "오전" if post["slot"] == "아침" else "오후"
+    tag = f"{dt.month}.{dt.day} {WEEKDAYS_KO[dt.weekday()]} {ampm}"
     f_tag = F("SemiBold", 28)
     tw = d.textlength(tag, font=f_tag)
     d.rounded_rectangle((W - PAD - tw - 44, PAD - 8, W - PAD, PAD + 40), radius=24, outline=ACCENT, width=2)
     d.text((W - PAD - tw - 22, PAD - 2), tag, font=f_tag, fill=ACCENT)
 
-    # 큰 날짜
-    f_big = F("Black", 290)
-    big = f"{dt.month:02d}.{dt.day:02d}"
-    d.text((PAD - 10, 150), big, font=f_big, fill=WHITE)
-    ampm = "오전" if post["slot"] == "아침" else "오후"
-    d.text((PAD, 470), f"{dt.year}년 {dt.month}월 {dt.day}일 {WEEKDAYS_KO[dt.weekday()]}요일 {ampm}",
-           font=F("SemiBold", 46), fill=WHITE)
+    # 훅: 오늘 가장 앞선 소식의 한 줄을 크게 (피드에서 스크롤을 멈추게)
+    n = len(post["cards"])
+    d.text((PAD, 156), f"오늘 새로 나온 AI {n}가지", font=F("Bold", 36), fill=ACCENT)
+    first = post["cards"][0] if post["cards"] else {"headline": "", "product": "", "source": ""}
+    hero = first["headline"]
+    for size in (96, 88, 80, 72):
+        f_hero = F("ExtraBold", size)
+        if len(wrap(d, hero, f_hero, W - PAD * 2)) <= 2:
+            break
+    y = block(d, (PAD, 214), hero, f_hero, WHITE, W - PAD * 2, 1.14, 2)
+    sub_t = first["product"] + (f"  |  {first['source']}" if first.get("source") else "")
+    d.text((PAD, y + 14), sub_t, font=F("Medium", 32), fill=GRAY)
     d.rectangle((PAD, 560, PAD + 120, 568), fill=ACCENT)
 
     # 오늘 다룬 항목: 개수(3~9개)에 따라 줄 높이와 형태를 바꿔 표지 안에 딱 맞춘다
@@ -144,7 +150,41 @@ def render_cover(post: dict, cfg: dict) -> Image.Image:
             if i < n:
                 d.line((x_prod, y + row - 1, W - PAD, y + row - 1), fill=(38, 38, 44), width=2)
 
-    d.text((PAD, H - PAD - 34), f"새로 나온 AI {len(post['cards'])}가지", font=F("Bold", 32), fill=WHITE)
+    d.text((PAD, H - PAD - 34), "@" + cfg.get("instagram_handle", ""), font=F("Bold", 32), fill=WHITE)
+    f_tl = F("Medium", 26)
+    tl = cfg.get("tagline", "")
+    d.text((W - PAD - d.textlength(tl, font=f_tl), H - PAD - 30), tl, font=f_tl, fill=GRAY)
+    return img
+
+
+# ---------- 마지막 장: 팔로우 안내 ----------
+def render_follow(cfg: dict) -> Image.Image:
+    img = Image.new("RGB", (W, H), BLACK)
+    d = ImageDraw.Draw(img)
+    brand = cfg["brand"].upper()
+    spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
+
+    d.text((PAD, 250), "놓치기 쉬운 새 AI,", font=F("ExtraBold", 84), fill=WHITE)
+    d.text((PAD, 350), "매일 골라 드려요", font=F("ExtraBold", 84), fill=ACCENT)
+    d.rectangle((PAD, 490, PAD + 120, 498), fill=ACCENT)
+
+    rows = [("01", "오전, 오후 하루 두 번", "공식 발표에서 새 기술만 골라요"),
+            ("02", "실제 데모 영상으로", "무엇이 되는지 바로 보여줘요"),
+            ("03", "원문 링크는 댓글에", "더 알고 싶으면 바로 확인해요")]
+    y = 560
+    for no, t1, t2 in rows:
+        d.text((PAD, y + 6), no, font=F("Bold", 30), fill=ACCENT)
+        d.text((PAD + 70, y), t1, font=F("Bold", 42), fill=WHITE)
+        d.text((PAD + 70, y + 56), t2, font=F("Medium", 32), fill=GRAY)
+        y += 140
+
+    handle = "@" + cfg.get("instagram_handle", "")
+    f_b = F("ExtraBold", 46)
+    label = f"팔로우  {handle}"
+    bw = d.textlength(label, font=f_b) + 96
+    by = H - PAD - 150
+    d.rounded_rectangle((PAD, by, PAD + bw, by + 100), radius=50, fill=ACCENT)
+    d.text((PAD + 48, by + 22), label, font=f_b, fill=BLACK)
     f_tl = F("Medium", 26)
     tl = cfg.get("tagline", "")
     d.text((W - PAD - d.textlength(tl, font=f_tl), H - PAD - 30), tl, font=f_tl, fill=GRAY)
@@ -257,4 +297,10 @@ def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> lis
         jpg = out_dir / f"{post['id']}-{i}.jpg"
         img.save(jpg, "JPEG", quality=93)
         paths.append(f"cards/{jpg.name}")
+
+    # 인스타 캐러셀은 10장까지라 자리가 있을 때만 마지막에 팔로우 안내 장을 붙인다
+    if cfg.get("follow_slide", True) and len(paths) < 10:
+        end = out_dir / f"{post['id']}-end.jpg"
+        render_follow(cfg).save(end, "JPEG", quality=93)
+        paths.append(f"cards/{end.name}")
     return paths
