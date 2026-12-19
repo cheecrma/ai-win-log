@@ -210,7 +210,18 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
         print(f"[수집] {feed['name']}: 새 글 {count}건")
 
     items.sort(key=lambda x: x["published"], reverse=True)
-    items = items[: cfg.get("max_candidates", 40)]
+    # 화제성 신호: 기존 후보에 화제 표시를 달고, 화제인 공식 발표와 인기 데모를 후보에 더한다
+    extra, signals = [], {}
+    if cfg.get("trends", True):
+        try:
+            from .trends import apply_trends
+            extra, signals = apply_trends(items, seen)
+        except Exception as e:  # 화제 수집이 실패해도 평소 수집은 그대로 진행
+            print("[화제 수집 실패]", e)
+    cfg["_signals"] = signals
+    hot_first = sorted(items, key=lambda x: (not x.get("hot"), ""))  # 화제 표시된 후보는 잘리지 않게 앞으로
+    keep = hot_first[: max(0, cfg.get("max_candidates", 40) - len(extra))]
+    items = sorted(keep, key=lambda x: x["published"], reverse=True) + extra
 
     # 블로그 글은 원문에서 대표 이미지와 데모 영상을 찾아 붙인다
     for it in items:
