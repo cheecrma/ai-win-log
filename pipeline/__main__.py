@@ -14,9 +14,9 @@ from .collect import collect
 from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, load_config, load_json,
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
-from .instagram import comment_latest, post_instagram, refresh_token
+from .instagram import comment_latest, post_instagram, post_reel, refresh_token
 from .media import prepare, scroll_fill
-from .render import render_post
+from .render import render_post, render_reel
 from .telegram import post_telegram
 
 
@@ -106,6 +106,17 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
     post["images"] = render_post(post, cfg, CARDS_DIR, medias)
+    # 릴스: 실제 데모 영상이 있는 첫 카드(없으면 첫 카드)로 세로 영상 하나를 만든다
+    if cfg.get("reels", True):
+        vids = [i for i, m in enumerate(medias) if m["kind"] == "video"]
+        real = [i for i in vids if not medias[i].get("fill")]
+        if vids:
+            i = (real or vids)[0]
+            reel = CARDS_DIR / f"{pid}-reel.mp4"
+            if render_reel(post, cfg, post["cards"][i], medias[i]["path"], reel):
+                post["reel"] = f"cards/{reel.name}"
+                post["reel_card"] = i
+                print("[릴스]", post["cards"][i]["product"])
     del post["dt"]
 
     feed = load_json(FEED_JSON, {"meta": {}, "posts": []})
@@ -134,6 +145,8 @@ def distribute() -> None:
             done["telegram"] = post_telegram(post, cfg)
         if not done.get("instagram"):
             done["instagram"] = post_instagram(post, cfg)
+        if done.get("instagram") and post.get("reel") and not done.get("reel"):
+            done["reel"] = post_reel(post, cfg)
         print("[게시 상태]", post["id"], done)
     save_json(STATE_JSON, state)
 
