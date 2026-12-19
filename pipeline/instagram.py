@@ -56,8 +56,11 @@ def build_caption(post: dict, cfg: dict) -> str:
               "출처: " + ", ".join(srcs) + " 공식 발표", "원문 링크는 댓글에 있어요"]
     # 해시태그: 기본 태그 + 이번 회차 회사 태그(영문 이름만), 너무 많으면 노출에 불리해 12개까지
     tags = list(cfg.get("hashtags", []))
+    known = {f["name"].replace(" YouTube", "") for f in cfg.get("feeds", [])}
     for s_ in srcs:
         name = s_.replace(" YouTube", "")
+        if name not in known:  # Hugging Face 데모 작성자처럼 수집처가 아닌 이름은 태그로 쓰지 않는다
+            continue
         name = name.split()[0] if re.search(r"[가-힣]", name) else name  # 한글 이름은 첫 단어(삼성전자)만
         t = "#" + re.sub(r"[^A-Za-z0-9가-힣]", "", name)
         if len(t) > 2 and t not in tags:
