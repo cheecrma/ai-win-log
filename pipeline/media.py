@@ -263,7 +263,7 @@ def scroll_fill(card: dict, key: str) -> dict:
     clip = TMP / f"{key}-scroll.mp4"
     if page_scroll_clip(card.get("url", ""), clip):
         print("[스크롤 영상]", key, card.get("url", "")[:120])
-        return {"kind": "video", "path": clip}
+        return {"kind": "video", "path": clip, "fill": True}
     # 사이트가 자동 브라우저를 막거나 유튜브 영상만 있는 발표: 공식 대표 이미지나 영상 썸네일을 천천히 확대
     urls = []
     if card.get("youtube_id"):
@@ -277,7 +277,7 @@ def scroll_fill(card: dict, key: str) -> dict:
             motion = TMP / f"{key}-motion.mp4"
             if image_motion_clip(src, motion):
                 print("[이미지 영상]", key, u[:120])
-                return {"kind": "video", "path": motion}
+                return {"kind": "video", "path": motion, "fill": True}
     return {"kind": "none", "path": None}
 
 
