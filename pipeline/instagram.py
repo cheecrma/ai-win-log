@@ -50,7 +50,8 @@ def build_caption(post: dict, cfg: dict) -> str:
         lines.append(f"{i}. {c['product']}: {c['headline']}")
     lines += ["", "가장 놀라운 건 몇 번이었나요? 댓글로 알려주세요 👇",
               "", f"📌 매일 오전, 오후 새 AI 기술만 골라 올려요. 팔로우 @{cfg.get('instagram_handle', '')}",
-              "🔖 저장해두면 나중에 다시 보기 편해요"]
+              "🔖 저장해두면 나중에 다시 보기 편해요",
+              "🔁 궁금해할 친구에게 보내주세요"]
     srcs = list(dict.fromkeys(c.get("source", "") for c in cards if c.get("source")))
     lines += ["", f"{y}년 {m}월 {d}일 {wd}요일 {ampm} 정리",
               "출처: " + ", ".join(srcs) + " 공식 발표", "원문 링크는 댓글에 있어요"]
@@ -113,6 +114,46 @@ def post_instagram(post: dict, cfg: dict) -> bool:
     print("[인스타] 게시 결과:", r.status_code, r.text)
     if r.ok:
         comment_sources(r.json().get("id", ""), post, token)
+    return r.ok
+
+
+def build_reel_caption(post: dict, cfg: dict, card: dict) -> str:
+    n = len(post["cards"])
+    body = re.sub(r"\s*\n\s*", " ", str(card.get("body", ""))).strip()
+    lines = [f"{card['headline']} ⚡", "", body, ""]
+    if n > 1:
+        lines.append(f"👉 오늘 새로 나온 AI {n}가지 전체는 프로필 최신 게시물에서 볼 수 있어요")
+    lines += [f"📌 매일 오전, 오후 새 AI 기술만 골라 올려요. 팔로우 @{cfg.get('instagram_handle', '')}",
+              "🔁 궁금해할 친구에게 보내주세요", "",
+              f"출처: {card.get('source', '')} 공식 발표, 원문 링크는 댓글에 있어요", "",
+              " ".join(list(cfg.get("hashtags", []))[:8])]
+    return "\n".join(lines)[:2100]
+
+
+def post_reel(post: dict, cfg: dict) -> bool:
+    """대표 소식 하나를 릴스로 올린다. 릴스는 팔로우하지 않은 사람에게도 추천돼 새 사람에게 닿는 통로다."""
+    token, ig_id = env("IG_ACCESS_TOKEN"), env("IG_USER_ID")
+    if not token or not ig_id or not post.get("reel"):
+        return False
+    url = cfg["site_url"].rstrip("/") + "/" + post["reel"]
+    if not _wait_public(url):
+        print("[릴스] 영상이 아직 공개되지 않음:", url)
+        return False
+    card = post["cards"][post.get("reel_card", 0)]
+    data = {"media_type": "REELS", "video_url": url, "caption": build_reel_caption(post, cfg, card),
+            "share_to_feed": "false", "access_token": token}
+    r = requests.post(f"{GRAPH}/{ig_id}/media", data=data, timeout=60)
+    if not r.ok:
+        print("[릴스] 컨테이너 실패:", r.text)
+        return False
+    cid = r.json()["id"]
+    if not _wait_container(cid, token, minutes=10):
+        return False
+    r = requests.post(f"{GRAPH}/{ig_id}/media_publish", data={"creation_id": cid, "access_token": token}, timeout=60)
+    print("[릴스] 게시 결과:", r.status_code, r.text)
+    if r.ok:
+        one = {**post, "cards": [card]}
+        comment_sources(r.json().get("id", ""), one, token)
     return r.ok
 
 
