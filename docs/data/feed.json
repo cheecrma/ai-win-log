@@ -7,6 +7,101 @@
   },
   "posts": [
     {
+      "id": "20261219-pm",
+      "date": "2026-12-19",
+      "slot": "저녁",
+      "caption_intro": "오늘의 AI 신기술 소식을 모았어요 🤖",
+      "question": "AI가 가장 먼저 잘하게 될 일은 뭘까요?",
+      "cards": [
+        {
+          "ids": [
+            "68b223ca4c39b4c8"
+          ],
+          "product": "EmbeddingGemma Bio",
+          "headline": "생의학에 특화된 임베딩",
+          "body": "Google이 생의학용 EmbeddingGemma를 내놨어요.\n임베딩 모델의 생의학 특화 버전이에요.",
+          "media_label": "생의학 임베딩 모델",
+          "tags": [
+            "오픈웨이트"
+          ],
+          "source": "Google AI",
+          "url": "https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/FINAL__2_-__A__BLOG-IMG__EmbeddingGemma-Biome.width-1300.png",
+          "published": "2026-12-17T17:00:00+00:00"
+        },
+        {
+          "ids": [
+            "e86c773126ef292a"
+          ],
+          "product": "Nemotron 3.5 Transcribe",
+          "headline": "아랍어 받아쓰기의 열쇠",
+          "body": "NVIDIA Nemotron 3.5 Transcribe로 아랍어를 받아써요.\n프롬프트 언어에 따라 결과가 달라진대요.",
+          "media_label": "아랍어 음성 인식",
+          "tags": [
+            "음성"
+          ],
+          "source": "Hugging Face",
+          "url": "https://huggingface.co/blog/nvidia/nemotron-transcribe-arabic-prompts",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://cdn-uploads.huggingface.co/production/uploads/69d3b8f1ff3dcb003329920a/x9qvJGM0IgYF76w4iGqBV.mp4",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/69d3b8f1ff3dcb003329920a/b7s-be0ljn8ThuMAeMc-f.jpeg",
+          "published": "2026-12-18T05:00:13+00:00"
+        },
+        {
+          "ids": [
+            "bafcff5d13569151"
+          ],
+          "product": "Luma Agents",
+          "headline": "캐릭터 얼굴이 끝까지 같아요",
+          "body": "인물 사진과 전신 이미지의 얼굴이 달라지는 문제가 있었어요.\nLuma Agents는 프로젝트 내내 캐릭터를 일관되게 유지해요.",
+          "media_label": "캐릭터 일관성 유지",
+          "tags": [
+            "이미지",
+            "에이전트"
+          ],
+          "source": "Luma AI",
+          "url": "https://lumalabs.ai/news/how-luma-agents-keep-a-character-consistent",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn.sanity.io/images/2ylxvaa2/production/0bc77badb66209af427963267e0429deab202965-2048x1102.png?rect=0,14,2048,1075&w=1200&h=630&fm=jpg",
+          "published": "2026-12-17T03:02:24.619000+00:00"
+        },
+        {
+          "ids": [
+            "2bce7c1a02278a90"
+          ],
+          "product": "Qwen4 harness adapters",
+          "headline": "LoRA 하나로 코딩 에이전트",
+          "body": "어댑터 하나로 추론 수준마다 에이전트 코딩을 맡아요.\n가볍게 얹는 LoRA 방식이에요.",
+          "media_label": "Qwen4 코딩 어댑터",
+          "tags": [
+            "코딩",
+            "에이전트"
+          ],
+          "source": "Hugging Face",
+          "url": "https://huggingface.co/blog/qwen4-harness-adapters",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://huggingface.co/blog/assets/qwen4-harness-adapters/thumbnail.png",
+          "published": "2026-12-18T00:00:00+00:00"
+        }
+      ],
+      "images": [
+        "cards/20261219-pm-0.jpg",
+        "cards/20261219-pm-1.mp4",
+        "cards/20261219-pm-2.mp4",
+        "cards/20261219-pm-3.mp4",
+        "cards/20261219-pm-4.mp4",
+        "cards/20261219-pm-end.jpg"
+      ]
+    },
+    {
       "id": "20261219-am",
       "date": "2026-12-19",
       "slot": "아침",
