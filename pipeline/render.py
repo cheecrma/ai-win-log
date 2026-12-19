@@ -267,6 +267,60 @@ def _compose_video(base_png: Path, clip: Path, out: Path) -> bool:
     return subprocess.run(cmd).returncode == 0 and out.exists()
 
 
+# ---------- 릴스: 대표 소식 하나를 9:16 세로 영상으로 ----------
+RW, RH = 1080, 1920
+R_VID = (40, 640, RW - 40, 640 + 563)   # 16:9 영상 자리 (1000x563)
+
+
+def render_reel(post: dict, cfg: dict, card: dict, clip: Path, out: Path) -> bool:
+    """릴스용 세로 영상. 인스타 화면의 위쪽 표시줄과 아래쪽 캡션, 오른쪽 버튼에 가리지 않게 글자를 안쪽에 둔다."""
+    img = Image.new("RGB", (RW, RH), BLACK)
+    d = ImageDraw.Draw(img)
+    spaced(d, (PAD, 150), cfg["brand"].upper(), F("Bold", 30), WHITE, 6)
+    tag = "오늘의 AI"
+    f_tag = F("SemiBold", 30)
+    tw = d.textlength(tag, font=f_tag)
+    d.rounded_rectangle((RW - PAD - tw - 48, 140, RW - PAD, 192), radius=26, outline=ACCENT, width=2)
+    d.text((RW - PAD - tw - 24, 147), tag, font=f_tag, fill=ACCENT)
+
+    hero = card["headline"]
+    for size in (92, 84, 76, 68):
+        f_hero = F("ExtraBold", size)
+        if len(wrap(d, hero, f_hero, RW - PAD * 2)) <= 2:
+            break
+    y = block(d, (PAD, 260), hero, f_hero, WHITE, RW - PAD * 2, 1.14, 2)
+    sub_t = card["product"] + (f"  |  {card['source']}" if card.get("source") else "")
+    d.text((PAD, y + 16), sub_t, font=F("Medium", 36), fill=GRAY)
+
+    # 영상 자리 테두리
+    d.rounded_rectangle((R_VID[0] - 2, R_VID[1] - 2, R_VID[2] + 2, R_VID[3] + 2), radius=20, outline=(40, 40, 46), width=2)
+
+    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card.get("body", "")).strip())
+    block(d, (PAD, R_VID[3] + 44), body, F("Medium", 38), (226, 226, 230), RW - PAD * 2 - 120, 1.45, 4)
+
+    n = len(post["cards"])
+    cta = f"새 AI {n}가지 전체는 프로필에서" if n > 1 else "더 많은 AI 소식은 프로필에서"
+    f_c = F("Bold", 38)
+    cw = d.textlength(cta, font=f_c) + 80
+    cy = 1478
+    d.rounded_rectangle((PAD, cy, PAD + cw, cy + 84), radius=42, fill=ACCENT)
+    d.text((PAD + 40, cy + 18), cta, font=f_c, fill=BLACK)
+    d.text((PAD, cy + 110), "@" + cfg.get("instagram_handle", ""), font=F("Bold", 34), fill=WHITE)
+
+    base = TMP / f"reel-base-{post['id']}.png"
+    img.save(base)
+    vw, vh = R_VID[2] - R_VID[0], R_VID[3] - R_VID[1]
+    vf = (f"[1:v]scale={vw}:{vh}:force_original_aspect_ratio=increase,crop={vw}:{vh},setsar=1[v];"
+          f"[0:v][v]overlay={R_VID[0]}:{R_VID[1]}:shortest=1,format=yuv420p")
+    # 7초 데모를 두 번 이어 약 14초로 (릴스는 3초 이상, 끝까지 보는 비율이 중요해 짧게 유지)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(base),
+           "-stream_loop", "1", "-i", str(clip), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+           "-filter_complex", vf + "[out]", "-map", "[out]", "-map", "2:a", "-shortest",
+           "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+           "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)]
+    return subprocess.run(cmd).returncode == 0 and out.exists()
+
+
 def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> list[str]:
     """medias[i]는 cards[i]용 {'kind','path'}. docs 기준 상대 경로 목록을 돌려준다."""
     out_dir.mkdir(parents=True, exist_ok=True)
