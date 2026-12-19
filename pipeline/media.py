@@ -243,13 +243,41 @@ def page_scroll_clip(url: str, dest: Path) -> bool:
         return False
 
 
+def image_motion_clip(img: Path, dest: Path) -> bool:
+    """대표 이미지를 천천히 확대하는 7초 영상으로 만든다."""
+    frames = CLIP_SECONDS * 30
+    vf = ("scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
+          f"zoompan=z='min(zoom+0.0007,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(img), "-vf", vf, "-frames:v", str(frames),
+           "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", str(dest)]
+    try:
+        ok = subprocess.run(cmd, timeout=180).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+    return ok and dest.exists() and _video_ok(dest)
+
+
 def scroll_fill(card: dict, key: str) -> dict:
-    """영상 카드가 모자랄 때 채우는 용도: 공식 글 페이지 스크롤 영상."""
+    """영상 카드가 모자랄 때 채우는 용도: 공식 글 페이지 스크롤 영상, 그게 막히면 대표 이미지 확대 영상."""
     TMP.mkdir(parents=True, exist_ok=True)
     clip = TMP / f"{key}-scroll.mp4"
     if page_scroll_clip(card.get("url", ""), clip):
         print("[스크롤 영상]", key, card.get("url", "")[:120])
         return {"kind": "video", "path": clip}
+    # 사이트가 자동 브라우저를 막거나 유튜브 영상만 있는 발표: 공식 대표 이미지나 영상 썸네일을 천천히 확대
+    urls = []
+    if card.get("youtube_id"):
+        urls += [f"https://i.ytimg.com/vi/{card['youtube_id']}/maxresdefault.jpg",
+                 f"https://i.ytimg.com/vi/{card['youtube_id']}/hqdefault.jpg"]
+    if card.get("image"):
+        urls.append(card["image"])
+    for i, u in enumerate(urls):
+        src = TMP / f"{key}-still{i}"
+        if _download(u, src, 20) and _fresh(key, src):
+            motion = TMP / f"{key}-motion.mp4"
+            if image_motion_clip(src, motion):
+                print("[이미지 영상]", key, u[:120])
+                return {"kind": "video", "path": motion}
     return {"kind": "none", "path": None}
 
 
