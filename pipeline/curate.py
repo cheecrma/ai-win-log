@@ -12,9 +12,11 @@ SYSTEM = """당신은 인스타그램 AI 신기술 카드뉴스 편집자입니�
 선별 규칙
 - 매 회차 최소 {min_cards}장은 게시해야 하니, 후보가 충분하면 {min_cards}장 이상 고릅니다. 큰 발표가 적은 날은 기존 제품의 새 기능 업데이트, 실사용 데모, 연구 데모까지 넓혀서 고릅니다.
 - 쓸 만한 발표를 중요한 순서대로 최대 {pool_cards}장까지 카드로 만듭니다. 실제 게시는 이 중 시연 영상을 구한 앞쪽 {target_cards}장 안팎만 쓰므로, 순서가 곧 우선순위입니다. 해당 없으면 빈 배열.
-- 실제 시연 영상이 있을 법한 발표(제품 데모, 기능 소개 영상이 담긴 공식 블로그 글, has_video가 true인 후보)를 앞에 둡니다. 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
-- 처음 보는 능력, 눈으로 보면 놀라운 기술(새 모델, 영상, 음성, 이미지 생성, 에이전트, 로봇, 연구 데모)을 앞에 둡니다.
-- hot 값이 있는 후보는 지금 사람들이 몰리는 화제라 앞에 둡니다. Hugging Face 인기 데모는 무엇을 해볼 수 있는 데모인지 알 수 있을 때만 고릅니다.
+- 가장 중요한 기준: has_video가 true인 후보는 공식 페이지에서 실제 데모 영상을 확인한 것입니다. 카드는 실제 움직이는 시연 화면으로 나가므로, 쓸 만한 has_video 후보는 모두 앞쪽에 두고 has_video가 false인 후보는 그 뒤에만 둡니다. youtube_id만 있는 후보는 영상을 쓸 수 없으니 has_video가 false인 것과 같습니다.
+- has_video 후보 안에서는 처음 보는 능력, 눈으로 보면 놀라운 기술(영상, 이미지, 음성 생성, 로봇, 에이전트 시연, 연구 데모)과 hot 값이 있는 화제를 먼저 둡니다.
+- 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
+- Hugging Face 인기 데모는 무엇을 해볼 수 있는 데모인지 알 수 있을 때만 고릅니다.
+- 후보가 충분하면 카드를 {pool_cards}장 가까이 만듭니다. 영상 확보에 실패하는 카드가 있어도 {min_cards}장 이상 남도록 넉넉히 만듭니다.
 - 얼굴 바꾸기, 딥페이크, 성인용 도구, 특정인을 흉내 내는 도구는 고르지 않습니다.
 - 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
 - 이미 나온 모델이 다른 클라우드나 플랫폼에 들어왔다는 소식(예: 어떤 모델이 Bedrock, SageMaker, Azure에서 제공), 사용법 가이드, 튜토리얼, 구축 방법 글, 관리 기능 같은 소소한 기업용 업데이트는 제외합니다.
@@ -102,7 +104,7 @@ def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -
 
     slim = [
         {**{k: c[k] for k in ("id", "source", "type", "title", "published", "summary", "youtube_id")},
-         "has_video": bool(c.get("video_file_url")), **({"hot": c["hot"]} if c.get("hot") else {})}
+         "has_video": bool(c.get("videos") or c.get("video_file_url")), **({"hot": c["hot"]} if c.get("hot") else {})}
         for c in candidates
     ]
     system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
@@ -149,6 +151,10 @@ def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -
             "video_file_url": next((s["video_file_url"] for s in srcs if s.get("video_file_url")), ""),
             "image": next((s["image"] for s in srcs if s["type"] == "blog" and s["image"]), main["image"]),
             "published": main["published"],
+            **({"videos": [v for s in srcs for v in s.get("videos", [])]}
+               if any("videos" in s for s in srcs) else {}),
         })
+    # 실제 데모 영상을 확인한 카드를 항상 앞에 둔다 (같은 묶음 안에서는 편집 순서 유지)
+    cards.sort(key=lambda c: 0 if c.get("videos") or c.get("video_file_url") else 1)
     return {"caption_intro": _strip_marks(result.get("caption_intro", "")),
             "question": _strip_marks(result.get("question", "")), "cards": cards}
