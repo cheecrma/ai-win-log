@@ -7,6 +7,140 @@
   },
   "posts": [
     {
+      "id": "20261220-pm",
+      "date": "2026-12-20",
+      "slot": "저녁",
+      "caption_intro": "글 한 줄이 영상이 되는 오늘의 AI 🎬",
+      "question": "사진 한 장이 영상으로 움직이면 제일 먼저 뭘 만들어 볼래요?",
+      "cards": [
+        {
+          "ids": [
+            "fb7092a4570c42e7"
+          ],
+          "product": "DWD-UltraFrame",
+          "headline": "글로 영상을 만들어요",
+          "body": "텍스트를 넣으면 영상이 나와요.\n공개된 오픈 모델이라 누구나 받아볼 수 있거든요.",
+          "media_label": "텍스트로 영상 생성",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "Relic-Studios",
+          "url": "https://huggingface.co/Relic-Studios/DWD-UltraFrame",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/assets/Hero2Way_C6_T2V_15s_Forest_Timing_3xZoom_web.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/Relic-Studios/DWD-UltraFrame.png",
+          "published": "2026-12-06T21:17:58+00:00",
+          "videos": [
+            "https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/assets/Hero2Way_C6_T2V_15s_Forest_Timing_3xZoom_web.mp4",
+            "https://huggingface.co/Relic-Studios/DWD-UltraFrame/resolve/main/assets/Hero2Way_C2_T2V_Noir_8s_Timing_3xZoom_web.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "1ff03bb8bf58d0e6"
+          ],
+          "product": "Minimax-h3 Singularity V3",
+          "headline": "사진 한 장이 영상이 돼요",
+          "body": "이미지를 넣으면 움직이는 영상으로 바꿔요.\n공개된 오픈 모델이에요.",
+          "media_label": "이미지를 영상으로",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "DataifyResearch",
+          "url": "https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3/resolve/main/assets/cases/01/singularity.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/DataifyResearch/Minimax-h3_Singularity_V3.png",
+          "published": "2026-12-19T02:54:32+00:00",
+          "videos": [
+            "https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3/resolve/main/assets/cases/01/singularity.mp4",
+            "https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3/resolve/main/assets/cases/03/singularity.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "f4110be563fa6a85"
+          ],
+          "product": "Granite Switch 4.1.2",
+          "headline": "프런티어 모델에 힘을 더해요",
+          "body": "Granite Switch로 프런티어 모델을 보강하는 모습을 영상으로 보여줘요.\n4.1.2 버전이 새로 나왔어요.",
+          "media_label": "Granite Switch 시연",
+          "tags": [
+            "멀티모달"
+          ],
+          "source": "Hugging Face",
+          "url": "https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://cdn-uploads.huggingface.co/production/uploads/6484ca4d5ff9a3d2ee52a83b/e70LenxqE59IcxxpJ7JNN.mp4",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/662836b742709fe826510597/NJ8ktkGyLA3eZ5bAJjnkQ.png",
+          "published": "2026-12-17T17:52:43+00:00",
+          "videos": [
+            "https://cdn-uploads.huggingface.co/production/uploads/6484ca4d5ff9a3d2ee52a83b/e70LenxqE59IcxxpJ7JNN.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "5d22a5e8a6802646"
+          ],
+          "product": "FLiTo",
+          "headline": "사진에서 3D를 뽑아요",
+          "body": "이미지 한 장을 넣으면 3D로 바꿔줘요.\n공개된 오픈 모델이에요.\n허깅페이스에서 인기를 끌고 있어요.",
+          "media_label": "이미지를 3D로",
+          "tags": [
+            "이미지",
+            "오픈웨이트"
+          ],
+          "source": "apple",
+          "url": "https://huggingface.co/apple/FLiTo",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/apple/FLiTo.png",
+          "published": "2026-12-14T20:22:01+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "ebca39a39fd524b1",
+            "e67566669ad0c39f",
+            "4da6176eedd36bc2"
+          ],
+          "product": "Ideogram 4.6",
+          "headline": "그림을 계속 고쳐 그려요",
+          "body": "텍스트로 이미지를 만들어요.\n결과물을 이어서 계속 수정할 수 있거든요.\ndev 모델은 공개돼 있어요.",
+          "media_label": "이미지 생성과 편집",
+          "tags": [
+            "이미지",
+            "오픈웨이트"
+          ],
+          "source": "ideogram-ai",
+          "url": "https://huggingface.co/spaces/ideogram-ai/ideogram-4.6",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/ideogram-ai/ideogram-4.6.png",
+          "published": "2026-12-07T18:46:00+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261220-pm-0.jpg",
+        "cards/20261220-pm-1.mp4",
+        "cards/20261220-pm-2.mp4",
+        "cards/20261220-pm-3.mp4",
+        "cards/20261220-pm-4.mp4",
+        "cards/20261220-pm-5.mp4",
+        "cards/20261220-pm-end.jpg"
+      ],
+      "reel": "cards/20261220-pm-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261220-am",
       "date": "2026-12-20",
       "slot": "아침",
