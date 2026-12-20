@@ -111,6 +111,57 @@ def find_page_videos(url: str) -> list[str]:
     return sorted(found, key=rank)[:6]
 
 
+def _probe_ok(url: str) -> bool:
+    """영상 주소가 쓸 만한지(가로 480px 이상, 2초 이상) 내려받지 않고 머리 정보만 본다."""
+    cmd = ["ffprobe", "-v", "error", "-user_agent", BROWSER_UA, "-rw_timeout", "15000000",
+           "-select_streams", "v:0", "-show_entries", "stream=width:format=duration", "-of", "json", url]
+    try:
+        info = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=25).stdout or "{}")
+        width = int((info.get("streams") or [{}])[0].get("width", 0))
+        dur = float(info.get("format", {}).get("duration", 0) or 0)
+        return width >= 480 and (dur >= 2 or ".m3u8" in url)
+    except (ValueError, subprocess.TimeoutExpired):
+        return False
+
+
+def _probe_one(url: str) -> list[str]:
+    good = []
+    for u in find_page_videos(url):
+        if _probe_ok(u):
+            good.append(u)
+        if len(good) >= 3:
+            break
+    return good
+
+
+def probe_videos(candidates: list[dict], workers: int = 4) -> None:
+    """선별 전에 후보마다 공식 페이지에 실제 데모 영상이 있는지 미리 확인해 c['videos']에 넣는다.
+    YouTube만 있는 발표는 영상을 내려받지 않으므로 영상 없음으로 본다."""
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = {}
+    for c in candidates:
+        page = c.get("page_url") if c.get("type") == "youtube" else c.get("url")
+        if page and not _blocked(page):
+            jobs[c["id"]] = page
+    found: dict[str, list[str]] = {}
+    if jobs:
+        try:
+            with ProcessPoolExecutor(max_workers=workers) as ex:
+                for cid, vids in zip(jobs, ex.map(_probe_one, jobs.values(), timeout=900)):
+                    found[cid] = vids
+        except Exception as e:  # 확인 실패는 치명적이지 않음
+            print("[영상 확인 실패]", e)
+    for c in candidates:
+        if c["id"] in jobs and c["id"] not in found:
+            continue  # 확인하다 실패한 후보는 나중에 카드 만들 때 다시 찾는다
+        vids = list(found.get(c["id"], []))
+        if c.get("video_file_url") and not _blocked(c["video_file_url"]) and c["video_file_url"] not in vids:
+            vids.insert(0, c["video_file_url"])
+        c["videos"] = vids
+    n = sum(1 for c in candidates if c.get("videos"))
+    print(f"[영상 확인] 후보 {len(candidates)}건 중 실제 데모 영상 있음 {n}건")
+
+
 BLOCK_TITLES = ("just a moment", "attention required", "access denied", "verify you are human")
 
 
@@ -304,7 +355,9 @@ def prepare(card: dict, key: str, video_only: bool = False) -> dict:
     """카드에 쓸 미디어를 준비해 {'kind': 'video'|'image'|'none', 'path': 로컬 경로}로 돌려준다."""
     TMP.mkdir(parents=True, exist_ok=True)
     candidates = [card["video_file_url"]] if card.get("video_file_url") else []
-    if card.get("url"):
+    if card.get("videos") is not None:  # 선별 전에 미리 확인한 영상
+        candidates += [u for u in card["videos"] if u not in candidates]
+    elif card.get("url"):
         candidates += [u for u in find_page_videos(card["url"]) if u not in candidates]
     for n, vurl in enumerate(candidates):
         used_v = _USED.setdefault(key.rsplit("-", 1)[0] + "#video", set())
