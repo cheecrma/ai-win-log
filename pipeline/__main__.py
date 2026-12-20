@@ -15,7 +15,7 @@ from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, 
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
 from .instagram import comment_latest, post_instagram, post_reel, refresh_token
-from .media import prepare, scroll_fill
+from .media import prepare, probe_videos, scroll_fill
 from .render import render_post, render_reel
 from .telegram import post_telegram
 
@@ -50,7 +50,11 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
     since = (dt - timedelta(days=3)).strftime("%Y-%m-%d")
     recent = [c["product"] for p in load_json(FEED_JSON, {"posts": []})["posts"]
               if p["date"] >= since for c in p["cards"]]
+    if cfg.get("video_only"):
+        probe_videos(candidates)
     result = curate(cfg, candidates, recent)
+    print("[선별]", [("영상" if c.get("videos") or c.get("video_file_url") else "없음") + ":" + c["product"]
+                     for c in result["cards"]])
     used_ids: set[str] = set()
 
     def mark_seen() -> None:
