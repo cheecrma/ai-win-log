@@ -30,6 +30,7 @@
   },
   "20261220-pm": {
     "telegram": false,
-    "instagram": true
+    "instagram": true,
+    "comment": false
   }
 }
