@@ -7,6 +7,129 @@
   },
   "posts": [
     {
+      "id": "20261221-am",
+      "date": "2026-12-21",
+      "slot": "아침",
+      "caption_intro": "ChatGPT가 내 컴퓨터를 같이 쓰기 시작했어요 🖥️",
+      "question": "AI와 화면을 같이 보며 작업하면 어떨까요?",
+      "cards": [
+        {
+          "ids": [
+            "11c191c78914c288"
+          ],
+          "product": "OpenAI Skydive",
+          "headline": "ChatGPT와 화면을 같이 써요",
+          "body": "내 컴퓨터에서 ChatGPT와 실시간으로 같이 작업해요.\n말하는 중에도 먼저 시작하고, 방향도 바로 바꿀 수 있어요.\n수어 자막 달기, 게임, 영상 편집까지 보여줘요.",
+          "media_label": "Skydive 시연",
+          "tags": [
+            "에이전트",
+            "멀티모달"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=OA4coY6IbQ4",
+          "video_url": "https://www.youtube.com/watch?v=OA4coY6IbQ4",
+          "youtube_id": "OA4coY6IbQ4",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/OA4coY6IbQ4/hqdefault.jpg",
+          "published": "2026-12-20T19:55:19+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "30be574f6391ccf3"
+          ],
+          "product": "Gemini Helium",
+          "headline": "Gemini Helium이 나왔어요",
+          "body": "구글이 Gemini Helium을 공개했어요.\n개발자 커뮤니티 Hacker News에서 825점을 받았어요.\n공식 영상도 함께 올라왔어요.",
+          "media_label": "Gemini Helium 발표",
+          "tags": [
+            "멀티모달"
+          ],
+          "source": "Google AI",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+          "video_url": "https://www.youtube.com/watch?v=i9DWEDar2ok",
+          "youtube_id": "i9DWEDar2ok",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini-helium__blog-cover.width-1300.png",
+          "published": "2026-12-18T16:33:12+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "f69ebf14e2bc677e"
+          ],
+          "product": "Cohere Transcribe 2.0",
+          "headline": "14개 언어를 받아써요",
+          "body": "Transcribe 2는 14개 언어 음성을 글로 바꿔요.\nHugging Face에서 바로 데모를 돌려볼 수 있어요.",
+          "media_label": "음성 인식 데모",
+          "tags": [
+            "음성"
+          ],
+          "source": "CohereLabs",
+          "url": "https://huggingface.co/spaces/CohereLabs/cohere-transcribe-2.0",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/CohereLabs/cohere-transcribe-2.0.png",
+          "published": "2026-12-03T15:54:58+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "6345bdb0cad177fa"
+          ],
+          "product": "Vidu-S3",
+          "headline": "사진 한 장이 영상이 돼요",
+          "body": "이미지를 넣으면 움직이는 영상으로 만들어주는 오픈 모델이에요.\nHugging Face에서 좋아요 829개를 받았어요.",
+          "media_label": "이미지에서 영상",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "GensPI",
+          "url": "https://huggingface.co/GensPI/Vidu-S3",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/GensPI/Vidu-S3.png",
+          "published": "2026-12-02T06:08:10+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "088006a40579c0b1"
+          ],
+          "product": "Wan 2.2 14B Lightning",
+          "headline": "Wan 2.2 Lightning 데모",
+          "body": "Wan 2.2 14B 모델이 이미지를 영상으로 바꿔요.\nLightning 방식에 자동 트리거 LoRA를 붙였어요.\n웹 데모에서 바로 해볼 수 있어요.",
+          "media_label": "이미지에서 영상",
+          "tags": [
+            "영상",
+            "이미지"
+          ],
+          "source": "AST-1320",
+          "url": "https://huggingface.co/spaces/AST-1320/Wan-2.2-14B-Image-to-Video-Lightning",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/AST-1320/Wan-2.2-14B-Image-to-Video-Lightning.png",
+          "published": "2026-11-25T23:12:29+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261221-am-0.jpg",
+        "cards/20261221-am-1.mp4",
+        "cards/20261221-am-2.mp4",
+        "cards/20261221-am-3.mp4",
+        "cards/20261221-am-4.mp4",
+        "cards/20261221-am-5.mp4",
+        "cards/20261221-am-end.jpg"
+      ],
+      "reel": "cards/20261221-am-reel.mp4",
+      "reel_card": 1
+    },
+    {
       "id": "20261220-pm",
       "date": "2026-12-20",
       "slot": "저녁",
