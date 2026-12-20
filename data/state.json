@@ -27,5 +27,9 @@
     "telegram": false,
     "instagram": true,
     "reel": true
+  },
+  "20261220-pm": {
+    "telegram": false,
+    "instagram": false
   }
 }
