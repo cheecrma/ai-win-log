@@ -65,7 +65,7 @@ jobs:
           COMMENT: ${{ inputs.comment }}
           TEST_COLLECT: ${{ inputs.test_collect }}
         run: |
-          if [ -n "$TEST_COLLECT" ]; then python -c "from pipeline.collect import collect; from pipeline.common import load_config; c = collect(load_config(), ignore_seen=True); [print('[후보]', x['source'], '|', x['title'][:70], '|', x['published'][:10], '| video' if x.get('video_file_url') else '') for x in c]"
+          if [ -n "$TEST_COLLECT" ]; then python -c "from pipeline.collect import collect; from pipeline.common import load_config; from pipeline.media import probe_videos; from pipeline.curate import curate; cfg = load_config(); c = collect(cfg); probe_videos(c); [print('[후보]', x['source'], '|', x['title'][:60], '| 영상' if x.get('videos') else '') for x in c]; r = curate(cfg, c, []); [print('[선별]', '영상' if k.get('videos') else '없음', k['product']) for k in r['cards']]"
           elif [ -n "$COMMENT" ]; then echo "댓글만 달기, 카드 생성 건너뜀"
           elif [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
           elif [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"
