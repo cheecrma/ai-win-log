@@ -113,10 +113,10 @@ def find_page_videos(url: str) -> list[str]:
 
 def _probe_ok(url: str) -> bool:
     """영상 주소가 쓸 만한지(가로 480px 이상, 2초 이상) 내려받지 않고 머리 정보만 본다."""
-    cmd = ["ffprobe", "-v", "error", "-user_agent", BROWSER_UA, "-rw_timeout", "15000000",
+    cmd = ["ffprobe", "-v", "error", "-user_agent", BROWSER_UA, "-rw_timeout", "10000000",
            "-select_streams", "v:0", "-show_entries", "stream=width:format=duration", "-of", "json", url]
     try:
-        info = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=25).stdout or "{}")
+        info = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout or "{}")
         width = int((info.get("streams") or [{}])[0].get("width", 0))
         dur = float(info.get("format", {}).get("duration", 0) or 0)
         return width >= 480 and (dur >= 2 or ".m3u8" in url)
@@ -126,40 +126,64 @@ def _probe_ok(url: str) -> bool:
 
 def _probe_one(url: str) -> list[str]:
     good = []
-    for u in find_page_videos(url):
+    for u in find_page_videos(url)[:4]:
         if _probe_ok(u):
             good.append(u)
-        if len(good) >= 3:
+        if len(good) >= 2:
             break
     return good
 
 
-def probe_videos(candidates: list[dict], workers: int = 4) -> None:
+def _probe_proc(url: str, limit: int = 90) -> list[str]:
+    """후보 하나를 별도 프로세스로 확인하고, limit초가 넘으면 브라우저까지 통째로 끝낸다."""
+    import os
+    import signal
+    import sys
+    p = subprocess.Popen([sys.executable, "-m", "pipeline.media", url], stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+    try:
+        out, _ = p.communicate(timeout=limit)
+        last = (out or "").strip().splitlines()[-1:] or ["[]"]
+        return json.loads(last[0]) if last[0].startswith("[") else []
+    except (subprocess.TimeoutExpired, ValueError):
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        p.wait()
+        return []
+
+
+def probe_videos(candidates: list[dict], workers: int = 4, budget: int = 420) -> None:
     """선별 전에 후보마다 공식 페이지에 실제 데모 영상이 있는지 미리 확인해 c['videos']에 넣는다.
-    YouTube만 있는 발표는 영상을 내려받지 않으므로 영상 없음으로 본다."""
-    from concurrent.futures import ProcessPoolExecutor
+    YouTube만 있는 발표는 영상을 내려받지 않으므로 영상 없음으로 본다. 전체 budget초 안에 끝낸다."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    start = time.monotonic()
     jobs = {}
     for c in candidates:
         page = c.get("page_url") if c.get("type") == "youtube" else c.get("url")
         if page and not _blocked(page):
             jobs[c["id"]] = page
     found: dict[str, list[str]] = {}
-    if jobs:
-        try:
-            with ProcessPoolExecutor(max_workers=workers) as ex:
-                for cid, vids in zip(jobs, ex.map(_probe_one, jobs.values(), timeout=900)):
-                    found[cid] = vids
-        except Exception as e:  # 확인 실패는 치명적이지 않음
-            print("[영상 확인 실패]", e)
+
+    def run(cid: str) -> None:
+        if time.monotonic() - start > budget:
+            return  # 시간이 다 되면 남은 후보는 확인하지 않는다 (카드 만들 때 다시 찾음)
+        found[cid] = _probe_proc(jobs[cid])
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        list(ex.map(run, jobs))
     for c in candidates:
         if c["id"] in jobs and c["id"] not in found:
-            continue  # 확인하다 실패한 후보는 나중에 카드 만들 때 다시 찾는다
+            continue
         vids = list(found.get(c["id"], []))
         if c.get("video_file_url") and not _blocked(c["video_file_url"]) and c["video_file_url"] not in vids:
             vids.insert(0, c["video_file_url"])
         c["videos"] = vids
     n = sum(1 for c in candidates if c.get("videos"))
-    print(f"[영상 확인] 후보 {len(candidates)}건 중 실제 데모 영상 있음 {n}건")
+    print(f"[영상 확인] 후보 {len(candidates)}건 중 {len(found)}건 확인, 실제 데모 영상 있음 {n}건 "
+          f"({int(time.monotonic() - start)}초)")
 
 
 BLOCK_TITLES = ("just a moment", "attention required", "access denied", "verify you are human")
@@ -387,3 +411,8 @@ def prepare(card: dict, key: str, video_only: bool = False) -> dict:
             print("[화면 캡처]", key)
             return {"kind": "image", "path": shot}
     return {"kind": "none", "path": None}
+
+
+if __name__ == "__main__":  # 영상 확인용: python -m pipeline.media URL
+    import sys
+    print(json.dumps(_probe_one(sys.argv[1])))
