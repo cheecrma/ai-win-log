@@ -31,6 +31,10 @@
   "20261220-pm": {
     "telegram": false,
     "instagram": true,
-    "comment": false
+    "comment": true,
+    "ig_media": "18114388904247078",
+    "reel": true,
+    "reel_media": "18162595036516173",
+    "reel_comment": true
   }
 }
