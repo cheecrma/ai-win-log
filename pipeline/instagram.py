@@ -36,6 +36,20 @@ def _wait_container(cid: str, token: str, minutes: int = 5) -> bool:
     return False
 
 
+def find_posted(caption: str, token: str, ig_id: str) -> str:
+    """같은 캡션 첫 줄로 이미 올라간 게시물이 있으면 그 ID를 돌려준다 (게시 응답이 오류여도 실제로는 올라간 경우 대비)."""
+    first = caption.strip().split("\n")[0].strip()
+    try:
+        r = requests.get(f"{GRAPH}/{ig_id}/media", params={"fields": "id,caption", "limit": 10, "access_token": token},
+                         timeout=30)
+        for m in r.json().get("data", []) if r.ok else []:
+            if (m.get("caption") or "").strip().split("\n")[0].strip() == first:
+                return m["id"]
+    except (requests.RequestException, ValueError):
+        pass
+    return ""
+
+
 def build_caption(post: dict, cfg: dict) -> str:
     from .common import WEEKDAYS_KO
     y, m, d = (int(x) for x in post["date"].split("-"))
@@ -70,17 +84,18 @@ def build_caption(post: dict, cfg: dict) -> str:
     return "\n".join(lines)[:2100]
 
 
-def post_instagram(post: dict, cfg: dict) -> bool:
+def post_instagram(post: dict, cfg: dict) -> str:
+    """캐러셀을 올리고 게시물 ID를 돌려준다 (실패하면 빈 문자열)."""
     token, ig_id = env("IG_ACCESS_TOKEN"), env("IG_USER_ID")
     if not token or not ig_id:
         print("[인스타] 토큰 또는 계정 ID가 없어 건너뜀")
-        return False
+        return ""
 
     base = cfg["site_url"].rstrip("/") + "/"
     urls = [base + rel for rel in post["images"][:10]]
     if not _wait_public(urls[-1]):
         print("[인스타] 이미지가 아직 공개되지 않음:", urls[-1])
-        return False
+        return ""
 
     children = []
     for u in urls:
@@ -92,10 +107,10 @@ def post_instagram(post: dict, cfg: dict) -> bool:
         r = requests.post(f"{GRAPH}/{ig_id}/media", data=data, timeout=60)
         if not r.ok:
             print("[인스타] 슬라이드 컨테이너 실패:", u, r.text)
-            return False
+            return ""
         cid = r.json()["id"]
         if u.endswith(".mp4") and not _wait_container(cid, token, minutes=8):
-            return False  # 영상은 인스타 쪽 처리가 끝나야 캐러셀에 넣을 수 있다
+            return ""  # 영상은 인스타 쪽 처리가 끝나야 캐러셀에 넣을 수 있다
         children.append(cid)
 
     data = {"media_type": "CAROUSEL", "children": ",".join(children),
@@ -105,16 +120,20 @@ def post_instagram(post: dict, cfg: dict) -> bool:
     r = requests.post(f"{GRAPH}/{ig_id}/media", data=data, timeout=60)
     if not r.ok:
         print("[인스타] 캐러셀 컨테이너 실패:", r.text)
-        return False
+        return ""
     cid = r.json()["id"]
     if not _wait_container(cid, token):
-        return False
+        return ""
 
     r = requests.post(f"{GRAPH}/{ig_id}/media_publish", data={"creation_id": cid, "access_token": token}, timeout=60)
     print("[인스타] 게시 결과:", r.status_code, r.text)
     if r.ok:
-        comment_sources(r.json().get("id", ""), post, token)
-    return r.ok
+        return r.json().get("id", "")
+    time.sleep(20)  # 오류 응답이어도 실제로는 올라간 경우가 있다
+    mid = find_posted(data["caption"], token, ig_id)
+    if mid:
+        print("[인스타] 오류 응답이었지만 실제로 게시됨:", mid)
+    return mid
 
 
 def build_reel_caption(post: dict, cfg: dict, card: dict) -> str:
@@ -130,31 +149,34 @@ def build_reel_caption(post: dict, cfg: dict, card: dict) -> str:
     return "\n".join(lines)[:2100]
 
 
-def post_reel(post: dict, cfg: dict) -> bool:
+def post_reel(post: dict, cfg: dict) -> str:
     """대표 소식 하나를 릴스로 올린다. 릴스는 팔로우하지 않은 사람에게도 추천돼 새 사람에게 닿는 통로다."""
     token, ig_id = env("IG_ACCESS_TOKEN"), env("IG_USER_ID")
     if not token or not ig_id or not post.get("reel"):
-        return False
+        return ""
     url = cfg["site_url"].rstrip("/") + "/" + post["reel"]
     if not _wait_public(url):
         print("[릴스] 영상이 아직 공개되지 않음:", url)
-        return False
+        return ""
     card = post["cards"][post.get("reel_card", 0)]
     data = {"media_type": "REELS", "video_url": url, "caption": build_reel_caption(post, cfg, card),
             "share_to_feed": "false", "access_token": token}
     r = requests.post(f"{GRAPH}/{ig_id}/media", data=data, timeout=60)
     if not r.ok:
         print("[릴스] 컨테이너 실패:", r.text)
-        return False
+        return ""
     cid = r.json()["id"]
     if not _wait_container(cid, token, minutes=10):
-        return False
+        return ""
     r = requests.post(f"{GRAPH}/{ig_id}/media_publish", data={"creation_id": cid, "access_token": token}, timeout=60)
     print("[릴스] 게시 결과:", r.status_code, r.text)
     if r.ok:
-        one = {**post, "cards": [card]}
-        comment_sources(r.json().get("id", ""), one, token)
-    return r.ok
+        return r.json().get("id", "")
+    time.sleep(20)
+    mid = find_posted(data["caption"], token, ig_id)
+    if mid:
+        print("[릴스] 오류 응답이었지만 실제로 게시됨:", mid)
+    return mid
 
 
 def build_comment(post: dict) -> str:
