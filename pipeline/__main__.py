@@ -8,13 +8,14 @@
 import sys
 from datetime import datetime, timedelta
 
-from .common import KST
+from .common import KST, env
 
 from .collect import collect
 from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, load_config, load_json,
                      now_kst, post_id, save_json, slot_of)
 from .curate import curate
-from .instagram import comment_latest, post_instagram, post_reel, refresh_token
+from .instagram import (build_caption, comment_latest, comment_sources, find_posted, post_instagram, post_reel,
+                        refresh_token)
 from .media import prepare, probe_videos, scroll_fill
 from .render import render_post, render_reel
 from .telegram import post_telegram
@@ -153,10 +154,29 @@ def distribute() -> None:
         done = state.setdefault(post["id"], {})
         if not done.get("telegram"):
             done["telegram"] = post_telegram(post, cfg)
+        token, ig_id = env("IG_ACCESS_TOKEN"), env("IG_USER_ID")
         if not done.get("instagram"):
-            done["instagram"] = post_instagram(post, cfg)
+            # 이미 올라가 있으면 다시 올리지 않는다
+            mid = (find_posted(build_caption(post, cfg), token, ig_id) if token and ig_id else "") \
+                or post_instagram(post, cfg)
+            done["instagram"] = bool(mid)
+            if mid:
+                done["ig_media"] = mid
+                done["comment"] = False
+        # 원문 댓글은 새로 올린 게시물에만 단다 (comment가 False로 남아 있으면 다음 실행에서 다시 시도)
+        if done.get("instagram") and done.get("comment") is False and token and ig_id:
+            mid = done.get("ig_media") or find_posted(build_caption(post, cfg), token, ig_id)
+            if mid:
+                done["ig_media"] = mid
+                done["comment"] = comment_sources(mid, post, token)
         if done.get("instagram") and post.get("reel") and not done.get("reel"):
-            done["reel"] = post_reel(post, cfg)
+            mid = post_reel(post, cfg)
+            done["reel"] = bool(mid)
+            if mid:
+                done["reel_media"] = mid
+        if done.get("reel") and done.get("reel_media") and not done.get("reel_comment") and token:
+            card = post["cards"][post.get("reel_card", 0)]
+            done["reel_comment"] = comment_sources(done["reel_media"], {**post, "cards": [card]}, token)
         print("[게시 상태]", post["id"], done)
     save_json(STATE_JSON, state)
 
