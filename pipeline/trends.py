@@ -67,8 +67,14 @@ def hn_hot(hours: int = 72, min_points: int = 80) -> list[dict]:
     return out
 
 
-def hf_trending(kind: str, limit: int = 20, max_age_days: int = 30) -> list[dict]:
-    url = f"https://huggingface.co/api/{kind}?sort=trendingScore&limit={limit}" + ("&full=true" if kind == "spaces" else "")
+# 눈으로 보이는 결과를 만드는 모델 (모델 소개 페이지에 시연 영상이 붙어 있는 경우가 많다)
+VISUAL_TASKS = ("text-to-video", "image-to-video", "video-to-video", "text-to-image", "image-to-image",
+                "image-to-3d", "text-to-3d", "text-to-speech", "text-to-audio", "any-to-any", "robotics")
+
+
+def hf_trending(kind: str, limit: int = 20, max_age_days: int = 30, task: str = "") -> list[dict]:
+    url = (f"https://huggingface.co/api/{kind}?sort=trendingScore&limit={limit}"
+           + ("&full=true" if kind == "spaces" else "") + (f"&pipeline_tag={task}" if task else ""))
     try:
         rows = requests.get(url, headers=UA, timeout=20).json()
     except (requests.RequestException, ValueError) as e:
@@ -97,7 +103,12 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
     hn = hn_hot()
     spaces = hf_trending("spaces")
     models = hf_trending("models", limit=25, max_age_days=21)
-    print(f"[화제] Hacker News {len(hn)}건, Hugging Face 데모 {len(spaces)}건, 모델 {len(models)}건")
+    visual = {m["id"]: m for m in models if m["pipeline"] in VISUAL_TASKS}
+    for task in ("text-to-video", "image-to-video"):
+        for m in hf_trending("models", limit=8, max_age_days=30, task=task):
+            visual.setdefault(m["id"], m)
+    print(f"[화제] Hacker News {len(hn)}건, Hugging Face 데모 {len(spaces)}건, 모델 {len(models)}건, "
+          f"영상, 이미지 생성 모델 {len(visual)}건")
 
     by_url = {_norm(h["url"]): h for h in hn}
     for it in items:
@@ -128,6 +139,17 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
             "summary": (s["short"] or "") + f" (Hugging Face에서 지금 바로 써볼 수 있는 데모, 인기 {s['rank']}위, 좋아요 {s['likes']})",
             "image": "", "youtube_id": "", "video_file_url": "", "page_url": "",
             "hot": f"Hugging Face 인기 데모 {s['rank']}위",
+        })
+    for m in list(visual.values())[:10]:
+        url = f"https://huggingface.co/{m['id']}"
+        if _id(url) in seen or _norm(url) in have:
+            continue
+        extra.append({
+            "id": _id(url), "source": m["id"].split("/")[0], "type": "blog", "title": m["id"].split("/")[-1],
+            "url": url, "published": m["created"],
+            "summary": f"Hugging Face에서 지금 인기인 새 {m['pipeline']} 모델 (좋아요 {m['likes']}). 공개된 오픈 모델.",
+            "image": "", "youtube_id": "", "video_file_url": "", "page_url": "",
+            "hot": f"Hugging Face 인기 {m['pipeline']} 모델",
         })
     signals = {
         "hn": [f"{h['title']} ({h['points']}점)" for h in hn[:15]],
