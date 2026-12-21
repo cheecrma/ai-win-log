@@ -7,6 +7,133 @@
   },
   "posts": [
     {
+      "id": "20261222-am",
+      "date": "2026-12-22",
+      "slot": "아침",
+      "cover_hook": "말 한마디로 로봇이 움직여요",
+      "caption_intro": "🤖 말 한마디로 로봇이 움직여요",
+      "question": "로봇에게 말로 일을 시키는 날이 올까요?",
+      "cards": [
+        {
+          "ids": [
+            "d7185ea5b9e127b4"
+          ],
+          "product": "Microduck 에이전트 제어",
+          "headline": "말로 로봇 오리를 움직여요",
+          "body": "글로 지시하면 AI 에이전트가 Microduck을 제어해요.\nIsaac Sim과 Jetson에서 시연해요.",
+          "what": "프롬프트에서 행동까지 이어지는 에이전트 제어예요. 말로 로봇을 움직이는 거죠.",
+          "how": "말로 지시하면 에이전트가 동작으로 바꿔요. 가상 공간 Isaac Sim과 작은 보드 Jetson Orin Nano를 써요.",
+          "why": "시뮬레이터와 작은 엣지 보드를 함께 쓴다는 점이 눈에 띄어요. 시연 영상으로 직접 볼 수 있어요.",
+          "media_label": "프롬프트로 로봇 제어",
+          "tags": [
+            "로보틱스",
+            "에이전트"
+          ],
+          "source": "Hugging Face",
+          "url": "https://huggingface.co/blog/nvidia/from-prompt-to-action-agentic-control-of-microduck",
+          "video_url": "https://www.youtube.com/watch?v=ARoK73JT8-M",
+          "youtube_id": "ARoK73JT8-M",
+          "video_file_url": "https://cdn-uploads.huggingface.co/production/uploads/6847ab8c06094fa4afb6ee38/nRZi_szUSsp-diHJsYo-D.mp4",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/6847ab8c06094fa4afb6ee38/7fdlWO5mq3dQ8OxnoVmNu.png",
+          "published": "2026-12-21T17:08:49+00:00",
+          "videos": [
+            "https://cdn-uploads.huggingface.co/production/uploads/6847ab8c06094fa4afb6ee38/nRZi_szUSsp-diHJsYo-D.mp4",
+            "https://cdn-uploads.huggingface.co/production/uploads/6847ab8c06094fa4afb6ee38/jc2xSgZ7BM1gM10x5KwsP.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "f4d9062c32600b94"
+          ],
+          "product": "Luma Build",
+          "headline": "크리에이터용 앱스토어",
+          "body": "Luma가 창작자를 위한 앱스토어 Luma Build를 공개했어요.\n시연 영상이 올라와 있어요.",
+          "what": "창작자를 위한 앱스토어가 새로 나왔어요. 이름은 Luma Build예요.",
+          "how": "앱을 골라 쓰는 앱스토어 방식이에요. 자세한 모습은 공식 페이지 영상에서 볼 수 있어요.",
+          "why": "공식 페이지에 시연 영상이 올라와 있어요. 눈으로 바로 확인할 수 있어요.",
+          "media_label": "Luma Build 시연",
+          "tags": [
+            "영상",
+            "멀티모달"
+          ],
+          "source": "Luma AI",
+          "url": "https://lumalabs.ai/news/introducing-luma-build",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://static.cdn-luma.com/files/sanity/09525937-0074-435b-a9c7-b4503b1bf0b8.jpg",
+          "published": "2026-12-21T20:45:39.232000+00:00",
+          "videos": [
+            "https://static.cdn-luma.com/files/sanity/d6a03bb5-711a-4028-8604-d624ff159ce5.mp4",
+            "https://static.cdn-luma.com/files/sanity/d6a03bb5-711a-4028-8604-d624ff159ce5.mp4#t=0.001"
+          ]
+        },
+        {
+          "ids": [
+            "6c6bf9729b708b2e",
+            "0e0e9619427492c3"
+          ],
+          "product": "OpenAI Voyager",
+          "headline": "OpenAI Voyager 공개",
+          "body": "기업과 연구자에게 다음 단계의 AI 능력을 열어주는 프로그램이에요.\n첫 모델은 GPT-Ada예요.",
+          "what": "오래된 난제를 푸는 데 쓰는 새 프로그램이에요. 전에 없던 결과를 노려요.",
+          "how": "파트너와 함께 칩 설계, 소프트웨어, 로봇, 과학 발견 분야의 새 능력을 만들어요.",
+          "why": "첫 모델 GPT-Ada로 소개 영상 전체를 만들었대요. Hacker News에서 479점을 받았어요.",
+          "media_label": "Voyager 소개",
+          "tags": [
+            "에이전트",
+            "멀티모달"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/voyager",
+          "video_url": "https://www.youtube.com/watch?v=k6k-l4MAPCg",
+          "youtube_id": "k6k-l4MAPCg",
+          "video_file_url": "",
+          "image": "https://cdn.openai.com/mdx-assets/9d62293a-2c41-4545-882c-e572feccec50/1fc7a522-16a3-106a-7d46-4c62bd198b36.332806e3.png",
+          "published": "2026-12-21T14:10:11+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "161319e6b534ba7a",
+            "9cae56e037da1778"
+          ],
+          "product": "GPT-Ada 물리 연구",
+          "headline": "GPT-Ada, 물리 난제에 도전",
+          "body": "물리학자들이 GPT-Ada로 수십 년 된 문제에 진전을 냈어요.\n논문 두 편이 나왔어요.",
+          "what": "AI가 우주론과 입자물리의 오래된 문제를 푸는 데 도왔어요.",
+          "how": "한 팀은 가속하는 우주의 더 단순한 모델을 만들었어요. 다른 팀은 표준모형을 시간에 따라 시뮬레이션하는 길을 탐색했어요.",
+          "why": "프리프린트 두 편으로 공개됐어요. Hacker News에서 298점을 받았어요.",
+          "media_label": "GPT-Ada 물리학",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/gpt-ada-physics",
+          "video_url": "https://www.youtube.com/watch?v=X4SyCMN4P8Y",
+          "youtube_id": "X4SyCMN4P8Y",
+          "video_file_url": "",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/40wYLXg7dbuWhmEG2LOvmS/b550ff57f9add47eb109352129400191/gpt-ada-physics-surface-social.jpg?w=1600&h=900&fit=fill",
+          "published": "2026-12-21T14:12:19+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261222-am-0.jpg",
+        "cards/20261222-am-1.mp4",
+        "cards/20261222-am-1x.jpg",
+        "cards/20261222-am-2.mp4",
+        "cards/20261222-am-2x.jpg",
+        "cards/20261222-am-3.mp4",
+        "cards/20261222-am-3x.jpg",
+        "cards/20261222-am-4.mp4",
+        "cards/20261222-am-4x.jpg",
+        "cards/20261222-am-end.jpg"
+      ],
+      "reel": "cards/20261222-am-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261221-pm",
       "date": "2026-12-21",
       "slot": "저녁",
