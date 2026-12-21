@@ -5,12 +5,12 @@
   "instagram_handle": "ai.winlog",
   "telegram_channel_url": "",
   "angle": "이 기술로 새로 가능해진 것과 동작 방식, 인상적인 점",
-  "target_cards": 7,
-  "min_cards": 5,
+  "target_cards": 4,
+  "min_cards": 4,
   "max_cards": 9,
   "lookback_hours": 72,
   "max_candidates": 60,
-  "pool_cards": 15,
+  "pool_cards": 12,
   "video_only": true,
   "instagram_ai_label": false,
   "hashtags": [
@@ -177,5 +177,7 @@
       "type": "youtube",
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHuiy8bXnmK5nisYHUd1J5g"
     }
-  ]
+  ],
+  "daily": true,
+  "explain_slides": true
 }
