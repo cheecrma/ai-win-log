@@ -55,19 +55,23 @@ def build_caption(post: dict, cfg: dict) -> str:
     y, m, d = (int(x) for x in post["date"].split("-"))
     import datetime as _dt
     wd = WEEKDAYS_KO[_dt.date(y, m, d).weekday()]
-    ampm = "오전" if post["slot"] == "아침" else "오후"
+    daily = cfg.get("daily", False)
+    ampm = "" if daily else (" 오전" if post["slot"] == "아침" else " 오후")
     cards = post["cards"]
-    # 첫 줄은 피드에서 바로 보이는 훅: 실제로 실린 1번 카드의 한 줄
-    hook = cards[0]["headline"] if cards else ""
-    lines = [f"{hook} 외 새 AI {len(cards)}가지 ⚡" if len(cards) > 1 else f"{hook} ⚡", ""]
+    # 첫 줄은 피드에서 바로 보이는 훅
+    hook = post.get("cover_hook") or (cards[0]["headline"] if cards else "")
+    lines = [f"{hook} ⚡ 오늘의 AI {len(cards)}가지" if len(cards) > 1 else f"{hook} ⚡", ""]
     for i, c in enumerate(cards, 1):
         lines.append(f"{i}. {c['product']}: {c['headline']}")
+        if c.get("what"):
+            lines.append("   " + re.sub(r"\s*\n\s*", " ", c["what"]).strip())
+    when = "매일 아침, 그날 가장 볼 만한 새 AI를 쉽게 풀어 올려요" if daily else "매일 오전, 오후 새 AI 기술만 골라 올려요"
     lines += ["", "가장 놀라운 건 몇 번이었나요? 댓글로 알려주세요 👇",
-              "", f"📌 매일 오전, 오후 새 AI 기술만 골라 올려요. 팔로우 @{cfg.get('instagram_handle', '')}",
+              "", f"📌 {when}. 팔로우 @{cfg.get('instagram_handle', '')}",
               "🔖 저장해두면 나중에 다시 보기 편해요",
               "🔁 궁금해할 친구에게 보내주세요"]
     srcs = list(dict.fromkeys(c.get("source", "") for c in cards if c.get("source")))
-    lines += ["", f"{y}년 {m}월 {d}일 {wd}요일 {ampm} 정리",
+    lines += ["", f"{y}년 {m}월 {d}일 {wd}요일{ampm} 정리",
               "출처: " + ", ".join(srcs) + " 공식 발표", "원문 링크는 댓글에 있어요"]
     # 해시태그: 기본 태그 + 이번 회차 회사 태그(영문 이름만), 너무 많으면 노출에 불리해 12개까지
     tags = list(cfg.get("hashtags", []))
@@ -140,9 +144,15 @@ def build_reel_caption(post: dict, cfg: dict, card: dict) -> str:
     n = len(post["cards"])
     body = re.sub(r"\s*\n\s*", " ", str(card.get("body", ""))).strip()
     lines = [f"{card['headline']} ⚡", "", body, ""]
+    for k, lab in (("what", "무엇이 새롭나"), ("how", "어떻게 동작하나"), ("why", "눈여겨볼 점")):
+        if card.get(k):
+            lines += [f"▸ {lab}: " + re.sub(r"\s*\n\s*", " ", card[k]).strip()]
+    if card.get("what") or card.get("how") or card.get("why"):
+        lines.append("")
     if n > 1:
         lines.append(f"👉 오늘 새로 나온 AI {n}가지 전체는 프로필 최신 게시물에서 볼 수 있어요")
-    lines += [f"📌 매일 오전, 오후 새 AI 기술만 골라 올려요. 팔로우 @{cfg.get('instagram_handle', '')}",
+    when = "매일 아침, 그날 가장 볼 만한 새 AI를 쉽게 풀어 올려요" if cfg.get("daily") else "매일 오전, 오후 새 AI 기술만 골라 올려요"
+    lines += [f"📌 {when}. 팔로우 @{cfg.get('instagram_handle', '')}",
               "🔁 궁금해할 친구에게 보내주세요", "",
               f"출처: {card.get('source', '')} 공식 발표, 원문 링크는 댓글에 있어요", "",
               " ".join(list(cfg.get("hashtags", []))[:8])]
