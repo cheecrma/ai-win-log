@@ -43,9 +43,11 @@ def slot_of(dt: datetime) -> str:
 
 def current_slot(now: datetime | None = None) -> datetime:
     """지금 만들어야 할 회차의 기준 시각. 예약 실행이 늦게 시작돼도 원래 회차로 센다.
-    05:00~15:59 실행은 그날 오전(08시), 16:00~23:59는 그날 오후(18시),
-    00:00~04:59는 전날 오후(18시) 회차로 본다."""
+    하루 1회(config daily)면 그날 언제 실행해도 그날 아침(08시) 회차다.
+    하루 2회면 05:00~15:59는 그날 오전, 16:00~23:59는 그날 오후, 00:00~04:59는 전날 오후 회차다."""
     now = now or now_kst()
+    if load_config().get("daily", False):
+        return now.replace(hour=8, minute=0, second=0, microsecond=0)
     if 5 <= now.hour < 16:
         return now.replace(hour=8, minute=0, second=0, microsecond=0)
     if now.hour >= 16:
