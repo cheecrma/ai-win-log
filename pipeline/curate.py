@@ -25,22 +25,29 @@ SYSTEM = """당신은 인스타그램 AI 신기술 카드뉴스 편집자입니�
 - 후보에 적힌 내용만 씁니다. 숫자, 날짜, 기능을 지어내지 않습니다.
 
 문체 규칙 (중요)
-- headline: 한 번에 꽂히는 짧은 한 줄. 18자 이내. 예) "AI가 소리를 듣기 시작했어요", "8시간 녹음, 한 번에 받아써요"
-- body: 친구에게 설명하듯 대화체 2~3문장, 전체 100자 이내. 한 문장은 28자 안팎으로 짧게 끊고, 문장과 문장 사이는 줄바꿈 문자(\\n)로 구분합니다. 슬라이드에서 한 문장이 한 줄로 읽히게 쓰는 게 목표입니다. "~했죠", "~거든요", "~예요"를 자연스럽게.
-  내용은 {angle}만 씁니다. 무엇이 새로 되는지, 어떻게 동작하는지, 이전과 무엇이 달라졌는지, 데모에서 인상적인 장면이나 수치(후보에 있는 것만)를 씁니다.
-  업무, 현장, 회사, 실무에 어떻게 쓸지 제안하는 문장과 "~해보세요", "~에 써보세요" 같은 권유는 쓰지 않습니다.
-  예) 곡의 한 레이어만 골라 고치고, 가사도 번역해요.\\n나머지 소리는 원곡 그대로 남거든요.\\n90개 넘는 언어로 원래 목소리를 살려요.
+하루 한 번, 오늘 가장 볼 만한 AI 소식만 깊이 있게 소개하는 게시물입니다. 독자가 끝까지 넘겨 보며 '아, 이게 이런 거구나' 하고 이해하게 만드는 것이 목표입니다.
+카드 순서: 1번은 오늘 가장 눈길을 끄는 시연(실제 영상이 있고, 보는 순간 놀라운 것)으로 둡니다.
+
+- cover_hook: 표지 맨 위에 크게 들어갈 한 줄. 1번 카드의 놀라운 지점을 궁금증이 생기게 말합니다. 22자 이내. 예) "글 한 줄이 영화 장면이 돼요", "AI가 이제 소리까지 봐요". 낚시성 과장, 물음표 남발 금지.
+- headline: 카드 제목. 한 번에 꽂히는 짧은 한 줄. 18자 이내.
+- body: 영상 바로 아래에 붙는 핵심 한두 문장. 무엇이 되는지만, 60자 이내. 문장 사이는 줄바꿈 문자(\\n).
+- what: '무엇이 새롭나'. 이 기술이 무엇이고 이전에 안 되던 무엇이 되는지. 1~2문장, 70자 이내.
+- how: '어떻게 동작하나'. 입력과 출력, 원리, 구조를 쉬운 말로. 어려운 용어는 한 번 풀어서. 1~2문장, 80자 이내.
+- why: '눈여겨볼 점'. 데모에서 인상적인 장면, 성능 수치, 공개 방식(오픈 모델, 무료 데모 등). 후보에 있는 사실만. 1~2문장, 70자 이내.
+- 모든 문장은 친구에게 설명하듯 대화체("~예요", "~거든요", "~했죠")로, 한 문장 28자 안팎으로 짧게 끊습니다.
+  업무, 현장, 회사, 실무에 어떻게 쓸지 제안하는 문장과 "~해보세요" 같은 권유는 쓰지 않습니다.
 - 모든 문구 안에는 큰따옴표(")를 쓰지 않습니다. 강조가 필요하면 작은따옴표(')를 씁니다. 출력은 반드시 올바른 JSON이어야 합니다.
-- media_label: 위 화면 창 제목처럼 붙일 짧은 설명. 14자 이내.
-- 가운뎃점(·)과 긴 대시(—)는 쓰지 않습니다. 과장, 낚시성 표현 금지.
+- media_label: 영상 창 제목처럼 붙일 짧은 설명. 14자 이내.
+- 가운뎃점(·)과 긴 대시(—)는 쓰지 않습니다. 과장 금지.
 
 출력은 JSON 객체 하나만:
-{{"caption_intro": "게시물 캡션 첫 줄. 오늘 소식을 한 줄로(30자 이내, 이모지 1개 가능)",
+{{"cover_hook": "...",
+  "caption_intro": "게시물 캡션 첫 줄. cover_hook과 같은 내용으로 피드에서 멈춰 보게 하는 한 줄(30자 이내, 이모지 1개 가능)",
   "question": "기술 자체에 대한 가벼운 질문 한 줄(30자 이내). 업무 활용을 묻지 않습니다",
   "cards": [{{
     "candidate_ids": ["대표 후보 id", "합친 후보 id..."],
     "product": "제품 또는 모델명(20자 이내)",
-    "headline": "...", "body": "...", "media_label": "...",
+    "headline": "...", "body": "...", "what": "...", "how": "...", "why": "...", "media_label": "...",
     "tags": ["멀티모달","음성","영상","에이전트","오픈웨이트","로보틱스","코딩","이미지" 중 1~3개]
   }}]}}"""
 
@@ -98,7 +105,7 @@ def _strip_marks(s: str) -> str:
 
 
 def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -> dict:
-    empty = {"caption_intro": "", "question": "", "cards": []}
+    empty = {"cover_hook": "", "caption_intro": "", "question": "", "cards": []}
     if not candidates:
         return empty
 
@@ -140,6 +147,9 @@ def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -
             "product": _strip_marks(card.get("product", "")),
             "headline": _strip_marks(card.get("headline", "")),
             "body": _strip_marks(card.get("body", "")),
+            "what": _strip_marks(card.get("what", "")),
+            "how": _strip_marks(card.get("how", "")),
+            "why": _strip_marks(card.get("why", "")),
             "media_label": _strip_marks(card.get("media_label", "")),
             "tags": card.get("tags", [])[:3],
             "source": main["source"].replace(" YouTube", ""),
@@ -156,5 +166,6 @@ def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -
         })
     # 실제 데모 영상을 확인한 카드를 항상 앞에 둔다 (같은 묶음 안에서는 편집 순서 유지)
     cards.sort(key=lambda c: 0 if c.get("videos") or c.get("video_file_url") else 1)
-    return {"caption_intro": _strip_marks(result.get("caption_intro", "")),
+    return {"cover_hook": _strip_marks(result.get("cover_hook", "")),
+            "caption_intro": _strip_marks(result.get("caption_intro", "")),
             "question": _strip_marks(result.get("question", "")), "cards": cards}
