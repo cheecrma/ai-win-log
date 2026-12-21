@@ -7,6 +7,135 @@
   },
   "posts": [
     {
+      "id": "20261221-pm",
+      "date": "2026-12-21",
+      "slot": "저녁",
+      "caption_intro": "📸 사진이 영상으로, 로봇 모델까지",
+      "question": "사진 한 장이 영상이 된다면 뭘 넣어볼래요?",
+      "cards": [
+        {
+          "ids": [
+            "5caf0aa74db528d2"
+          ],
+          "product": "DopeRef",
+          "headline": "사진 한 장이 영상이 돼요",
+          "body": "이미지 한 장을 넣으면 움직이는 영상으로 바꿔줘요.\n허깅페이스에서 인기를 끄는 공개 모델이에요.",
+          "media_label": "이미지에서 영상으로",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "CCP6",
+          "url": "https://huggingface.co/CCP6/DopeRef",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/CCP6/DopeRef/resolve/main/comparisons/Ref2VA_vs_DopeRef_ActionKick_int8_Seed48.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/CCP6/DopeRef.png",
+          "published": "2026-12-10T07:48:52+00:00",
+          "videos": [
+            "https://huggingface.co/CCP6/DopeRef/resolve/main/comparisons/01_Vanilla_T2V_SamuraiDuel_4Way_Seed42.mp4",
+            "https://huggingface.co/CCP6/DopeRef/resolve/main/comparisons/Ref2VA_vs_DopeRef_ActionKick_int8_Seed48.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "e899730d6ec9f114"
+          ],
+          "product": "Dexter-1-0.8B",
+          "headline": "작은 로봇 모델이 떴어요",
+          "body": "파라미터 0.8B짜리 로보틱스 모델이에요.\n누구나 받아볼 수 있게 공개됐어요.\n허깅페이스에서 좋아요 713개를 받았어요.",
+          "media_label": "공개 로보틱스 모델",
+          "tags": [
+            "로보틱스",
+            "오픈웨이트"
+          ],
+          "source": "SteelmanLabs",
+          "url": "https://huggingface.co/SteelmanLabs/Dexter-1-0.8B",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/SteelmanLabs/Dexter-1-0.8B.png",
+          "published": "2026-12-10T13:37:26+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "4672abbe301857e7"
+          ],
+          "product": "Kandinsky ImageSR 2.0",
+          "headline": "한 번에 해상도 키워요",
+          "body": "한 단계만에 이미지를 크게 키워주는 업스케일러예요.\nFlash 2B와 Original 4B 두 가지가 있어요.\n데모로 바로 써볼 수 있어요.",
+          "media_label": "원스텝 업스케일",
+          "tags": [
+            "이미지",
+            "오픈웨이트"
+          ],
+          "source": "kandinskylab",
+          "url": "https://huggingface.co/spaces/kandinskylab/Kandinsky-ImageSR-2.0-Demo",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/kandinskylab/Kandinsky-ImageSR-2.0-Demo.png",
+          "published": "2026-11-25T12:32:06+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "342a320476e6af96"
+          ],
+          "product": "MinimaxH3 Temporal Upscaler4x",
+          "headline": "영상 업스케일 모델 공개",
+          "body": "Temporal Upscaler 4x라는 이름의 image-to-video 모델이에요.\n허깅페이스에서 인기를 얻은 공개 모델이에요.",
+          "media_label": "영상 업스케일 모델",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "BobMcoy",
+          "url": "https://huggingface.co/BobMcoy/MinimaxH3_Temporal_Upscaler4x",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/BobMcoy/MinimaxH3_Temporal_Upscaler4x.png",
+          "published": "2026-12-08T21:06:28+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "2311d667b1478598"
+          ],
+          "product": "Google 2026 연구 총정리",
+          "headline": "2026년 구글 AI 총정리",
+          "body": "부엌에서 일하는 로봇이 나와요.\nGemini Neon과 Gemma 4도 담겼어요.\n구글이 꼽은 에이전트 시대의 연구 성과예요.",
+          "media_label": "구글 연구 돌아보기",
+          "tags": [
+            "에이전트",
+            "로보틱스",
+            "멀티모달"
+          ],
+          "source": "Google AI",
+          "url": "https://blog.google/innovation-and-ai/technology/ai/2026-google-year-in-review/",
+          "video_url": "https://www.youtube.com/watch?v=epqzfAi16us",
+          "youtube_id": "epqzfAi16us",
+          "video_file_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/EOY_Wrap_up_hero_dKpkCQW.width-1300.png",
+          "published": "2026-12-18T16:00:00+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261221-pm-0.jpg",
+        "cards/20261221-pm-1.mp4",
+        "cards/20261221-pm-2.mp4",
+        "cards/20261221-pm-3.mp4",
+        "cards/20261221-pm-4.mp4",
+        "cards/20261221-pm-5.mp4",
+        "cards/20261221-pm-end.jpg"
+      ],
+      "reel": "cards/20261221-pm-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261221-am",
       "date": "2026-12-21",
       "slot": "아침",
