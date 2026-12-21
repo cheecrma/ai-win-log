@@ -95,8 +95,8 @@ def render_cover(post: dict, cfg: dict) -> Image.Image:
 
     brand = cfg["brand"].upper()
     spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
-    ampm = "오전" if post["slot"] == "아침" else "오후"
-    tag = f"{dt.month}.{dt.day} {WEEKDAYS_KO[dt.weekday()]} {ampm}"
+    ampm = "" if cfg.get("daily") else (" 오전" if post["slot"] == "아침" else " 오후")
+    tag = f"{dt.month}.{dt.day} {WEEKDAYS_KO[dt.weekday()]}{ampm}"
     f_tag = F("SemiBold", 28)
     tw = d.textlength(tag, font=f_tag)
     d.rounded_rectangle((W - PAD - tw - 44, PAD - 8, W - PAD, PAD + 40), radius=24, outline=ACCENT, width=2)
@@ -104,9 +104,10 @@ def render_cover(post: dict, cfg: dict) -> Image.Image:
 
     # 훅: 오늘 가장 앞선 소식의 한 줄을 크게 (피드에서 스크롤을 멈추게)
     n = len(post["cards"])
-    d.text((PAD, 156), f"오늘 새로 나온 AI {n}가지", font=F("Bold", 36), fill=ACCENT)
+    d.text((PAD, 156), f"오늘의 AI {n}가지, 넘겨서 확인하세요" if cfg.get("daily") else f"오늘 새로 나온 AI {n}가지",
+           font=F("Bold", 36), fill=ACCENT)
     first = post["cards"][0] if post["cards"] else {"headline": "", "product": "", "source": ""}
-    hero = first["headline"]
+    hero = post.get("cover_hook") or first["headline"]
     for size in (96, 88, 80, 72):
         f_hero = F("ExtraBold", size)
         if len(wrap(d, hero, f_hero, W - PAD * 2)) <= 2:
@@ -168,8 +169,10 @@ def render_follow(cfg: dict) -> Image.Image:
     d.text((PAD, 350), "매일 골라 드려요", font=F("ExtraBold", 84), fill=ACCENT)
     d.rectangle((PAD, 490, PAD + 120, 498), fill=ACCENT)
 
-    rows = [("01", "오전, 오후 하루 두 번", "공식 발표에서 새 기술만 골라요"),
-            ("02", "실제 데모 영상으로", "무엇이 되는지 바로 보여줘요"),
+    first_row = (("01", "매일 아침 한 번", "그날 가장 볼 만한 새 AI만 골라요") if cfg.get("daily")
+                 else ("01", "오전, 오후 하루 두 번", "공식 발표에서 새 기술만 골라요"))
+    rows = [first_row,
+            ("02", "실제 데모 영상과 쉬운 설명", "무엇이고 어떻게 되는지 풀어줘요"),
             ("03", "원문 링크는 댓글에", "더 알고 싶으면 바로 확인해요")]
     y = 560
     for no, t1, t2 in rows:
@@ -241,8 +244,8 @@ def _text_panel(img: Image.Image, card: dict, idx: int, cfg: dict) -> None:
     y = block(d, (PAD, y + 90), card["headline"], F("ExtraBold", 66), WHITE, W - PAD * 2, 1.18, 2) + 26
     # 문장마다 줄을 바꿔 읽기 쉽게, 영역에 맞을 때까지 글자 크기를 줄인다
     body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card["body"]).strip())
-    bottom = H - PAD - 44
-    for size, lh in ((33, 1.5), (31, 1.45), (29, 1.45), (27, 1.4)):
+    bottom = H - PAD - 60
+    for size, lh in ((38, 1.5), (35, 1.5), (33, 1.5), (31, 1.45), (29, 1.45), (27, 1.4)):
         f_body = F("Medium", size)
         n = len(wrap(d, body, f_body, W - PAD * 2))
         if y + n * int(size * lh) <= bottom:
@@ -253,6 +256,68 @@ def _text_panel(img: Image.Image, card: dict, idx: int, cfg: dict) -> None:
     f_w = F("Bold", 24)
     brand = cfg["brand"].upper()
     spaced(d, (W - PAD - spaced_len(d, brand, f_w, 4), H - PAD - 24), brand, f_w, DIM, 4)
+    if cfg.get("explain_slides", True) and has_explain(card):
+        d.text((PAD, H - PAD - 30), "넘겨서 원리 보기  →", font=F("Bold", 30), fill=ACCENT)
+
+
+EXPLAIN = (("what", "무엇이 새롭나"), ("how", "어떻게 동작하나"), ("why", "눈여겨볼 점"))
+
+
+def has_explain(card: dict) -> bool:
+    return sum(1 for k, _ in EXPLAIN if str(card.get(k, "")).strip()) >= 2
+
+
+def render_explain(card: dict, idx: int, total: int, cfg: dict, still: Image.Image | None) -> Image.Image:
+    """영상 장 바로 뒤에 붙는 설명 장: 무엇이 새롭나, 어떻게 동작하나, 눈여겨볼 점."""
+    img = Image.new("RGB", (W, H), BLACK)
+    d = ImageDraw.Draw(img)
+    spaced(d, (PAD, PAD), cfg["brand"].upper(), F("Bold", 28), WHITE, 6)
+    f_pg = F("SemiBold", 28)
+    pg = f"{idx} / {total}"
+    d.text((W - PAD - d.textlength(pg, font=f_pg), PAD), pg, font=f_pg, fill=GRAY)
+
+    # 위: 영상 한 장면을 작게 + 제품명, 제목
+    y = 150
+    if still is not None:
+        th = ImageOps.fit(still.convert("RGB"), (240, 135), Image.LANCZOS, centering=(0.5, 0.4))
+        m = Image.new("L", th.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, *th.size), radius=14, fill=255)
+        img.paste(th, (W - PAD - 240, y), m)
+        tw = W - PAD * 2 - 270
+    else:
+        tw = W - PAD * 2
+    d.text((PAD, y), card["product"], font=F("Bold", 34), fill=ACCENT)
+    yb = block(d, (PAD, y + 50), card["headline"], F("ExtraBold", 54), WHITE, tw, 1.18, 2)
+    y = max(yb, y + 150) + 30
+    d.rectangle((PAD, y, W - PAD, y + 2), fill=(38, 38, 44))
+    y += 44
+
+    # 아래: 세 단락. 영역에 맞을 때까지 글자 크기를 줄인다
+    parts = [(lab, str(card.get(k, "")).strip()) for k, lab in EXPLAIN if str(card.get(k, "")).strip()]
+    bottom = H - PAD - 60
+    for size, lh in ((40, 1.5), (38, 1.5), (36, 1.5), (34, 1.48), (32, 1.45), (30, 1.42), (28, 1.4)):
+        f_t = F("Medium", size)
+        need = sum(58 + len(wrap(d, re.sub(r"(?<=[.!?…])\s+", "\n", t), f_t, W - PAD * 2)) * int(size * lh) + 40
+                   for _, t in parts)
+        if y + need <= bottom:
+            break
+    f_lab = F("Bold", 28)
+    for lab, t in parts:
+        lw = d.textlength(lab, font=f_lab)
+        d.rounded_rectangle((PAD, y, PAD + lw + 36, y + 44), radius=22, fill=(36, 36, 42))
+        d.text((PAD + 18, y + 6), lab, font=f_lab, fill=ACCENT)
+        y += 58
+        t = re.sub(r"(?<=[.!?…])\s+", "\n", t)
+        y = block(d, (PAD, y), t, f_t, (232, 232, 236), W - PAD * 2, lh, max(1, (bottom - y) // int(f_t.size * lh)))
+        y += 40
+
+    src = f"출처: {card.get('source', '')} 공식 발표, 원문 링크는 댓글에"
+    d.text((PAD, H - PAD - 30), src, font=F("Medium", 26), fill=GRAY)
+    if idx < total:
+        f_n = F("Bold", 28)
+        nx = "다음 AI  →"
+        d.text((W - PAD - d.textlength(nx, font=f_n), H - PAD - 32), nx, font=f_n, fill=WHITE)
+    return img
 
 
 def _compose_video(base_png: Path, clip: Path, out: Path) -> bool:
@@ -295,11 +360,11 @@ def render_reel(post: dict, cfg: dict, card: dict, clip: Path, out: Path) -> boo
     # 영상 자리 테두리
     d.rounded_rectangle((R_VID[0] - 2, R_VID[1] - 2, R_VID[2] + 2, R_VID[3] + 2), radius=20, outline=(40, 40, 46), width=2)
 
-    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card.get("body", "")).strip())
+    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card.get("what") or card.get("body", "")).strip())
     block(d, (PAD, R_VID[3] + 44), body, F("Medium", 38), (226, 226, 230), RW - PAD * 2 - 120, 1.45, 4)
 
     n = len(post["cards"])
-    cta = f"새 AI {n}가지 전체는 프로필에서" if n > 1 else "더 많은 AI 소식은 프로필에서"
+    cta = f"원리와 나머지 {n - 1}가지는 프로필에서" if n > 1 else "자세한 설명은 프로필에서"
     f_c = F("Bold", 38)
     cw = d.textlength(cta, font=f_c) + 80
     cy = 1478
@@ -330,6 +395,7 @@ def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> lis
     render_cover(post, cfg).save(cover, "JPEG", quality=93)
     paths.append(f"cards/{cover.name}")
 
+    total = len(post["cards"])
     for i, (card, m) in enumerate(zip(post["cards"], medias), 1):
         still = None
         if m["kind"] == "image":
@@ -341,16 +407,23 @@ def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> lis
         img = _frame(card, still)
         _text_panel(img, card, i, cfg)
 
+        done = False
         if m["kind"] == "video":
             base = TMP / f"base-{i}.png"
             img.save(base)
             mp4 = out_dir / f"{post['id']}-{i}.mp4"
             if _compose_video(base, m["path"], mp4):
                 paths.append(f"cards/{mp4.name}")
-                continue
-        jpg = out_dir / f"{post['id']}-{i}.jpg"
-        img.save(jpg, "JPEG", quality=93)
-        paths.append(f"cards/{jpg.name}")
+                done = True
+        if not done:
+            jpg = out_dir / f"{post['id']}-{i}.jpg"
+            img.save(jpg, "JPEG", quality=93)
+            paths.append(f"cards/{jpg.name}")
+        # 설명 장: 무엇이 새롭나, 어떻게 동작하나, 눈여겨볼 점 (캐러셀 10장 안에 들어갈 때만)
+        if cfg.get("explain_slides", True) and has_explain(card) and len(paths) < 10:
+            ex = out_dir / f"{post['id']}-{i}x.jpg"
+            render_explain(card, i, total, cfg, still).save(ex, "JPEG", quality=93)
+            paths.append(f"cards/{ex.name}")
 
     # 인스타 캐러셀은 10장까지라 자리가 있을 때만 마지막에 팔로우 안내 장을 붙인다
     if cfg.get("follow_slide", True) and len(paths) < 10:
