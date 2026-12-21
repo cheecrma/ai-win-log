@@ -73,6 +73,7 @@ def build(at: datetime | None = None, fresh: bool = False) -> None:
 
     pid = post_id(dt)
     post = {"id": pid, "date": dt.strftime("%Y-%m-%d"), "slot": slot_of(dt),
+            "cover_hook": result.get("cover_hook", ""),
             "caption_intro": result["caption_intro"], "question": result["question"],
             "cards": result["cards"], "dt": dt}
     if cfg.get("video_only"):
