@@ -7,9 +7,6 @@ on:
     - cron: "50 21 * * *"     # 오전 회차 06:50 KST
     - cron: "20 22 * * *"     # 오전 회차 예비 07:20 KST
     - cron: "10 23 * * *"     # 오전 회차 예비 08:10 KST
-    - cron: "50 8 * * *"      # 오후 회차 17:50 KST
-    - cron: "20 9 * * *"      # 오후 회차 예비 18:20 KST
-    - cron: "10 10 * * *"     # 오후 회차 예비 19:10 KST
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
       test_collect:
