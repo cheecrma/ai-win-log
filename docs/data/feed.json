@@ -7,6 +7,126 @@
   },
   "posts": [
     {
+      "id": "20261223-am",
+      "date": "2026-12-23",
+      "slot": "아침",
+      "cover_hook": "과학자용 AI 모델이 열렸어요",
+      "caption_intro": "🔬 AI가 과학 연구팀에 합류했어요",
+      "question": "AI가 과학 연구에서 어디까지 도울 수 있을까요?",
+      "cards": [
+        {
+          "ids": [
+            "5ac4b853eee3b163"
+          ],
+          "product": "Mistral Discovery",
+          "headline": "과학자 전용 AI 연구팀",
+          "body": "Mistral이 과학용 연구팀을 새로 꾸렸어요.\n물리, 화학, 수학을 위한 오픈 모델을 내놓아요.",
+          "what": "과학자를 위한 모델, 데이터셋, 도구를 만드는 새 연구팀이에요.",
+          "how": "물리, 화학, 수학 분야 과학자들과 함께 모델과 도구를 만들어요. 연구 현장에 맞춘 AI가 목표예요.",
+          "why": "Hacker News에서 1077점을 받았어요. 오픈 모델로 나온다는 점이 눈에 띄어요.",
+          "media_label": "과학용 오픈 모델",
+          "tags": [
+            "오픈웨이트",
+            "멀티모달"
+          ],
+          "source": "Mistral AI",
+          "url": "https://mistral.ai/news/mistral-discovery/",
+          "video_url": "https://www.youtube.com/watch?v=VcI5CLW2XJc",
+          "youtube_id": "VcI5CLW2XJc",
+          "video_file_url": "",
+          "image": "https://mistral.ai/cms-media/api/media/file/Social%20post.png",
+          "published": "2026-12-22T12:00:42+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "996a2b0ffaad8494"
+          ],
+          "product": "GPT-6.2 Cyber",
+          "headline": "보안 전용 AI 모델 등장",
+          "body": "OpenAI가 사이버보안 전용 모델을 내놨어요.\n취약점 연구와 역공학을 맡아요.",
+          "what": "취약점 연구와 바이너리 역공학에 맞춘 OpenAI의 새 보안 모델이에요.",
+          "how": "바이너리 역공학은 완성된 실행 파일을 거꾸로 뜯어 동작을 알아내는 일이에요. 그 작업을 AI가 거들어요.",
+          "why": "Daybreak Red를 통해 초기 접근이 열렸어요. 보안 핵심용 모델도 함께 나왔어요.",
+          "media_label": "보안 전용 모델",
+          "tags": [
+            "코딩",
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/introducing-gpt-6-2-cyber",
+          "video_url": "https://www.youtube.com/watch?v=ViiU9y9chnk",
+          "youtube_id": "ViiU9y9chnk",
+          "video_file_url": "",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/5C62B5WttiYAEpHKVDuw3C/f6a54e387803ef737a81d1465a9a0cbd/gpt-6-2-cyber-open-graph.png?w=1600&h=900&fit=fill",
+          "published": "2026-12-21T00:00:00+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "0cbf1d2505bb6aa2"
+          ],
+          "product": "Suno Studio 2.1",
+          "headline": "Suno 스튜디오가 커졌어요",
+          "body": "보컬 튠, 액션, 비디오 트랙이 들어왔어요.\n음악을 더 세밀하게 다듬을 수 있어요.",
+          "what": "Suno Studio에 보컬 튠, 액션, 비디오 트랙이 새로 생겼어요.",
+          "how": "AI로 음악을 만드는 스튜디오에서 소리와 영상 트랙까지 직접 다룰 수 있게 됐어요.",
+          "why": "더 큰 힘과 더 많은 통제를 내세운 업데이트예요.",
+          "media_label": "Suno 새 기능",
+          "tags": [
+            "음성",
+            "영상"
+          ],
+          "source": "Suno",
+          "url": "https://suno.com/blog/studio-2-1",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn.sanity.io/images/cl7b1q1i/production/14f9ed56056e336a1bd864b37f839bc2077ba999-1920x1080.png?rect=0,36,1920,1008&w=1200&h=630&fit=crop&auto=format",
+          "published": "2026-12-21T18:30:00+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "67118c98804b1f18"
+          ],
+          "product": "Skydive",
+          "headline": "뮤직비디오를 라이브로 편집",
+          "body": "ChatGPT 안 Skydive에서 라이브 뮤직비디오를 만들어요.\n그 자리에서 바로 고칠 수 있어요.",
+          "what": "그 순간에 편집할 수 있는 라이브 비주얼라이저가 ChatGPT에 들어왔어요.",
+          "how": "ChatGPT 안의 Skydive에서 음악 영상을 만들고, 보는 중에도 바로 손볼 수 있어요.",
+          "why": "완성본을 기다리지 않고 실시간으로 바꿔 가는 점이 달라요.",
+          "media_label": "라이브 비주얼라이저",
+          "tags": [
+            "영상",
+            "멀티모달"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=Ja10jidCRf8",
+          "video_url": "https://www.youtube.com/watch?v=Ja10jidCRf8",
+          "youtube_id": "Ja10jidCRf8",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/Ja10jidCRf8/hqdefault.jpg",
+          "published": "2026-12-22T21:00:18+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261223-am-0.jpg",
+        "cards/20261223-am-1.mp4",
+        "cards/20261223-am-1x.jpg",
+        "cards/20261223-am-2.mp4",
+        "cards/20261223-am-2x.jpg",
+        "cards/20261223-am-3.mp4",
+        "cards/20261223-am-3x.jpg",
+        "cards/20261223-am-4.mp4",
+        "cards/20261223-am-4x.jpg",
+        "cards/20261223-am-end.jpg"
+      ],
+      "reel": "cards/20261223-am-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261222-am",
       "date": "2026-12-22",
       "slot": "아침",
