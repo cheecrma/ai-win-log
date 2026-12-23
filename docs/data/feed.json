@@ -7,6 +7,134 @@
   },
   "posts": [
     {
+      "id": "20261224-am",
+      "date": "2026-12-24",
+      "slot": "아침",
+      "cover_hook": "AI 애니메이션을 직접 고쳐요",
+      "caption_intro": "🎬 AI가 만든 애니메이션, 이제 고쳐 써요",
+      "question": "AI 애니메이션, 어디까지 갈까요?",
+      "cards": [
+        {
+          "ids": [
+            "47c8b3394061b9a3"
+          ],
+          "product": "OpenAI Animating worlds",
+          "headline": "고쳐 쓰는 AI 애니메이션",
+          "body": "AI로 만든 애니메이션을\n완전히 편집할 수 있어요",
+          "what": "AI로 만든 애니메이션을 처음부터 끝까지 편집할 수 있어요. 아티스트의 작업 과정을 미리 보여줬죠.",
+          "how": "AI로 장면을 만들고 사람이 직접 다듬어요. 만들기와 고치기가 한 흐름으로 이어져요.",
+          "why": "OpenAI가 더 깊이 보여준 미리보기예요. 결과물이 편집 가능하다는 점이 눈에 띄어요.",
+          "media_label": "편집 가능한 애니",
+          "tags": [
+            "영상",
+            "이미지"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/animating-worlds",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://cdn.openai.com/ctf-cdn/c1b47b69-e43f-4295-9a17-7978682536d5/43006d76-22f6-4321-bf00-e1253ade04b6.mp4",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/4fkgI8MlzFFryqVQCCAc1A/af99f0ac925586101e0e5c5b899cbf85/animating-worlds-social.jpg?w=1600&h=900&fit=fill",
+          "published": "2026-12-23T00:00:00+00:00",
+          "videos": [
+            "https://cdn.openai.com/ctf-cdn/c1b47b69-e43f-4295-9a17-7978682536d5/43006d76-22f6-4321-bf00-e1253ade04b6.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "decfd66237ff2b9f"
+          ],
+          "product": "Minimax-H3 TriPrism",
+          "headline": "사진이 영상으로",
+          "body": "사진 한 장을 넣으면\n움직이는 영상이 나와요",
+          "what": "정지된 사진을 움직이는 영상으로 바꿔주는 오픈 모델이에요.",
+          "how": "이미지를 입력하면 그 장면이 움직이는 영상으로 만들어져요. 이를 image-to-video라고 불러요.",
+          "why": "Hugging Face에서 인기를 얻어 좋아요 307개를 받았어요. 누구나 받아 쓸 수 있는 공개 모델이에요.",
+          "media_label": "사진에서 영상으로",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "OliviaRossi",
+          "url": "https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion",
+          "video_url": "https://www.youtube.com/watch?v=ZVo_WNnW3rc",
+          "youtube_id": "ZVo_WNnW3rc",
+          "video_file_url": "https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion/resolve/main/SkinSample01.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion.png",
+          "published": "2026-11-24T18:03:27+00:00",
+          "videos": [
+            "https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion/resolve/main/SkinSample01.mp4",
+            "https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion/resolve/main/SkinSample02.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "0ee3f2b741f1498a"
+          ],
+          "product": "Silent-Acting-MiniMax-H3",
+          "headline": "MiniMax H3 영상 변형",
+          "body": "이미지 한 장에서\n움직이는 영상을 만들어요",
+          "what": "MiniMax H3 계열의 image-to-video 모델이에요. 한 장의 이미지에서 영상을 뽑아내요.",
+          "how": "이미지를 넣으면 모델이 그 장면에 움직임을 붙여서 짧은 영상으로 만들어줘요.",
+          "why": "Hugging Face에서 인기 모델로 올랐어요. 좋아요 23개를 받은 공개 오픈 모델이에요.",
+          "media_label": "이미지에서 영상",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "SOLRICKS",
+          "url": "https://huggingface.co/SOLRICKS/Silent-Acting-MiniMax-H3",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/SOLRICKS/Silent-Acting-MiniMax-H3/resolve/main/gallery/01-showcase.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/SOLRICKS/Silent-Acting-MiniMax-H3.png",
+          "published": "2026-12-16T10:52:27+00:00",
+          "videos": [
+            "https://huggingface.co/SOLRICKS/Silent-Acting-MiniMax-H3/resolve/main/gallery/01-showcase.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "f63c4d8b71c53fa6",
+            "cf418f10f2c02070"
+          ],
+          "product": "GPT-Ada 게임 개발",
+          "headline": "2주 만에 게임 두 개",
+          "body": "GPT-Ada로 게임 두 개를\n2주 만에 만들었어요",
+          "what": "OpenAI Voyager의 첫 모델 GPT-Ada로 게임 두 개를 2주 만에 만들었어요.",
+          "how": "영화 CRITTERZ의 영상과 콘셉트 아트를 플레이 가능한 3D 세계로 바꿨어요. Bite Size Town은 언리얼 엔진에서 처음부터 만들었죠.",
+          "why": "영화가 아직 제작 중일 때 그 세계를 게임으로 옮겼어요. Epic Games 전문가에게 배운 내용도 반영했죠.",
+          "media_label": "AI가 만든 게임",
+          "tags": [
+            "코딩",
+            "멀티모달"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/next-generation-game-development",
+          "video_url": "https://www.youtube.com/watch?v=Fe1KhJWR-UI",
+          "youtube_id": "Fe1KhJWR-UI",
+          "video_file_url": "",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/5gUYmbRL63L1rg0yTMaaS3/8e0c41df6661f49aa6bf3475dbbc2595/f39aa83f7f4f43e29e9637ef10bdc9fe.png?w=1600&h=900&fit=fill",
+          "published": "2026-12-21T14:12:43+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261224-am-0.jpg",
+        "cards/20261224-am-1.mp4",
+        "cards/20261224-am-1x.jpg",
+        "cards/20261224-am-2.mp4",
+        "cards/20261224-am-2x.jpg",
+        "cards/20261224-am-3.mp4",
+        "cards/20261224-am-3x.jpg",
+        "cards/20261224-am-4.mp4",
+        "cards/20261224-am-4x.jpg",
+        "cards/20261224-am-end.jpg"
+      ],
+      "reel": "cards/20261224-am-reel.mp4",
+      "reel_card": 1
+    },
+    {
       "id": "20261223-am",
       "date": "2026-12-23",
       "slot": "아침",
