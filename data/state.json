@@ -81,5 +81,14 @@
     "reel": true,
     "reel_media": "18001468506104908",
     "reel_comment": true
+  },
+  "20261225-am": {
+    "telegram": false,
+    "instagram": true,
+    "ig_media": "18142236256637861",
+    "comment": true,
+    "reel": true,
+    "reel_media": "18143396590642887",
+    "reel_comment": true
   }
 }
