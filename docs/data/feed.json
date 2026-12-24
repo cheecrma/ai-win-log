@@ -7,6 +7,128 @@
   },
   "posts": [
     {
+      "id": "20261225-am",
+      "date": "2026-12-25",
+      "slot": "아침",
+      "cover_hook": "사진 한 장이 영상이 돼요",
+      "caption_intro": "🎬 정지된 사진이 움직이는 영상으로",
+      "question": "사진 속 장면이 움직인다면 어떤 모습일까요?",
+      "cards": [
+        {
+          "ids": [
+            "1d20e4395137f97c"
+          ],
+          "product": "MiniMax-H3-CrispVAE",
+          "headline": "사진을 영상으로 바꿔요",
+          "body": "사진 한 장을 넣으면\n움직이는 영상이 나와요.",
+          "what": "사진 한 장으로 영상을 만드는 새 image-to-video 모델이에요.",
+          "how": "이미지를 입력하면 움직이는 영상이 출력돼요. 멈춰 있던 사진에 움직임을 더해 주는 거죠.",
+          "why": "Hugging Face에서 인기를 끌고 있어요. 누구나 받아 쓸 수 있는 공개 모델이에요.",
+          "media_label": "사진에서 영상으로",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "indhic-ai",
+          "url": "https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE/resolve/main/examples/p001_skin_sol_vs_crispvae.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/indhic-ai/MiniMax-H3-CrispVAE.png",
+          "published": "2026-12-22T18:49:26+00:00",
+          "videos": [
+            "https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE/resolve/main/examples/p001_skin_sol_vs_crispvae.mp4",
+            "https://huggingface.co/indhic-ai/MiniMax-H3-CrispVAE/resolve/main/examples/p001_skin_stock36l_vs_crispvae.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "502f3eebd94c2322"
+          ],
+          "product": "ActionMeshV2",
+          "headline": "영상이 움직이는 3D로",
+          "body": "영상을 넣으면\n움직이는 3D 메시가 나와요.",
+          "what": "영상에서 애니메이션이 붙은 3D 메시를 만드는 데모예요.",
+          "how": "영상을 입력하면 움직임이 담긴 3D 메시가 나와요. 메시는 3D 물체의 표면을 이루는 그물 모양 데이터예요.",
+          "why": "Hugging Face 인기 데모 4위예요. 지금 바로 써볼 수 있어요.",
+          "media_label": "영상에서 3D로",
+          "tags": [
+            "영상",
+            "이미지"
+          ],
+          "source": "facebook",
+          "url": "https://huggingface.co/spaces/facebook/ActionMeshV2",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/spaces/facebook/ActionMeshV2.png",
+          "published": "2026-12-10T11:37:59+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "da76aa34580208a0"
+          ],
+          "product": "Songpress Studio",
+          "headline": "브라우저에서 만드는 음악",
+          "body": "내 브라우저 안에서\n음악을 바로 만들어요.",
+          "what": "브라우저 안에서 음악을 만드는 무료 데모예요.",
+          "how": "음악 생성이 내 브라우저 안에서 처리돼요. 외부 서버로 보내지 않고 만든다는 뜻이에요.",
+          "why": "Hugging Face 인기 데모 17위예요. 무료로 써볼 수 있어요.",
+          "media_label": "브라우저 음악 생성",
+          "tags": [
+            "음성"
+          ],
+          "source": "webml-community",
+          "url": "https://huggingface.co/spaces/webml-community/songpress-studio",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-uploads.huggingface.co/production/uploads/61b253b7ac5ecaae3d1efe0c/U3YDHCAGDPJxpbLuQFs3U.png",
+          "published": "2026-12-16T22:56:53+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "a411ec08746a366e"
+          ],
+          "product": "GPT-6.3 Astra",
+          "headline": "GPT-6.3 Astra 등장",
+          "body": "복잡한 생각을 같이 풀고\n설명한 내용을 웹으로 만들어요.",
+          "what": "여러 파일의 정보를 엮어 이해해요. 말로 설명한 걸 인터랙티브한 결과물로 바꿔요.",
+          "how": "ChatGPT, Codex, API에서 써요. 아이디어를 말로 풀다가 인터랙티브 웹사이트까지 만들 수 있죠.",
+          "why": "Plus, Pro 등 일부 요금제는 GPT-6.2 Astra보다 포함 사용량이 약 3배예요.",
+          "media_label": "GPT-6.3 Astra 활용",
+          "tags": [
+            "멀티모달",
+            "코딩"
+          ],
+          "source": "OpenAI",
+          "url": "https://www.youtube.com/watch?v=0R96QvzoPfI",
+          "video_url": "https://www.youtube.com/watch?v=0R96QvzoPfI",
+          "youtube_id": "0R96QvzoPfI",
+          "video_file_url": "",
+          "image": "https://i.ytimg.com/vi/0R96QvzoPfI/hqdefault.jpg",
+          "published": "2026-12-24T17:00:02+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261225-am-0.jpg",
+        "cards/20261225-am-1.mp4",
+        "cards/20261225-am-1x.jpg",
+        "cards/20261225-am-2.mp4",
+        "cards/20261225-am-2x.jpg",
+        "cards/20261225-am-3.mp4",
+        "cards/20261225-am-3x.jpg",
+        "cards/20261225-am-4.mp4",
+        "cards/20261225-am-4x.jpg",
+        "cards/20261225-am-end.jpg"
+      ],
+      "reel": "cards/20261225-am-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261224-am",
       "date": "2026-12-24",
       "slot": "아침",
