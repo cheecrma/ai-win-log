@@ -7,6 +7,133 @@
   },
   "posts": [
     {
+      "id": "20261226-am",
+      "date": "2026-12-26",
+      "slot": "아침",
+      "cover_hook": "글 한 줄이 영상이 돼요",
+      "caption_intro": "글 한 줄이 영상이 돼요 🎬",
+      "question": "글만으로 영상을 만드는 시대, 어디까지 갈까요?",
+      "cards": [
+        {
+          "ids": [
+            "1be8cdff8a9478ee"
+          ],
+          "product": "MiniMax-H3-AmaFloat",
+          "headline": "글로 만드는 영상 모델",
+          "body": "글로 장면을 적으면 영상이 나와요.\n공개된 오픈 모델이에요.",
+          "what": "글로 장면을 설명하면 영상을 만들어 주는 text-to-video 모델이에요.",
+          "how": "만들고 싶은 장면을 글로 적어 넣어요. 모델이 그 내용에 맞춰 영상을 그려내요.",
+          "why": "Hugging Face에서 지금 인기인 새 모델이에요. 누구나 받아 쓸 수 있는 오픈 모델이죠.",
+          "media_label": "글로 만드는 영상",
+          "tags": [
+            "영상",
+            "오픈웨이트"
+          ],
+          "source": "AmaLS367",
+          "url": "https://huggingface.co/AmaLS367/MiniMax-H3-AmaFloat",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/AmaLS367/MiniMax-H3-AmaFloat/resolve/main/assets/fox-snow.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/AmaLS367/MiniMax-H3-AmaFloat.png",
+          "published": "2026-12-24T12:14:21+00:00",
+          "videos": [
+            "https://huggingface.co/AmaLS367/MiniMax-H3-AmaFloat/resolve/main/assets/fox-stream.mp4",
+            "https://huggingface.co/AmaLS367/MiniMax-H3-AmaFloat/resolve/main/assets/fox-snow.mp4"
+          ]
+        },
+        {
+          "ids": [
+            "17ffca57cdf22a6f",
+            "f026fc9126aed0e6"
+          ],
+          "product": "NeuTTS Mini 1",
+          "headline": "9개 언어로 빠르게 말해요",
+          "body": "글을 읽어 주는 음성 모델이에요.\n단어별 타이밍도 같이 줘요.",
+          "what": "9개 언어를 빠르게 읽어 주는 음성 모델이에요. 단어 타이밍도 함께 나와요.",
+          "how": "글을 넣으면 음성이 나오는 text-to-speech예요. 어느 단어가 언제 나오는지도 알려줘요.",
+          "why": "공개된 오픈 모델이에요. 바로 써볼 수 있는 데모도 Hugging Face 인기 17위예요.",
+          "media_label": "9개 언어 음성 생성",
+          "tags": [
+            "음성",
+            "오픈웨이트"
+          ],
+          "source": "neuphonic",
+          "url": "https://huggingface.co/neuphonic/neutts-mini-1",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "https://huggingface.co/spaces/neuphonic/neutts-mini-1/resolve/main/media/neutts-mini-1.mp4",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/neuphonic/neutts-mini-1.png",
+          "published": "2026-12-15T14:57:55+00:00",
+          "videos": [
+            "https://huggingface.co/spaces/neuphonic/neutts-mini-1/resolve/main/media/neutts-mini-1.mp4",
+            "https://us.aws.cdn.hf.co/xet-bridge-us/6b12de7bb8dc246bb094972c/c7a7cdf66c7f7eb0599ef45f717fb5dbbca04138bfe3e01a78d4c2d749eb135f?X-Xet-Cas-Uid=public&response-content-disposition=inline%3B+filename*%3DUTF-8%27%27neutts-mini-1.mp4%3B+filename%3D%22neutts-mini-1.mp4%22%3B&response-content-type=video%2Fmp4&xip=O5vitmgnnQ8&user_id=public&Expires=1798239240&Policy=eyJTdGF0ZW1lbnQiOlt7IlJlc291cmNlIjoiaHR0cHM6Ly91cy5hd3MuY2RuLmhmLmNvL3hldC1icmlkZ2UtdXMvNmIxMmRlN2JiOGRjMjQ2YmIwOTQ5NzJjL2M3YTdjZGY2NmM3ZjdlYjA1OTllZjQ1ZjcxN2ZiNWRiYmNhMDQxMzhiZmUzZTAxYTc4ZDRjMmQ3NDllYjEzNWZcXD9YLVhldC1DYXMtVWlkPXB1YmxpYyZyZXNwb25zZS1jb250ZW50LWRpc3Bvc2l0aW9uPWlubGluZSUzQitmaWxlbmFtZSUyQSUzRFVURi04JTI3JTI3bmV1dHRzLW1pbmktMS5tcDQlM0IrZmlsZW5hbWUlM0QlMjJuZXV0dHMtbWluaS0xLm1wNCUyMiUzQiZyZXNwb25zZS1jb250ZW50LXR5cGU9dmlkZW8lMkZtcDQmeGlwPU81dml0bWdublE4JnVzZXJfaWQ9cHVibGljIiwiQ29uZGl0aW9uIjp7IkRhdGVMZXNzVGhhbiI6eyJFcG9jaFRpbWUiOjE3OTgyMzkyNDB9fX1dfQ__&Signature=MEQCIBemGnpXhU515CIrotJvI4RkIQo%7EtDbYQzQp6ycNWKGYAiBzIhRR9J8Z17E4x03iPUP%7EN7XtyTgiPFPCzPb1i3FKWw__&Key-Pair-Id=01KXEF4KZ1B6FV465MAWR4M21F&Hash-Algorithm=SHA256"
+          ]
+        },
+        {
+          "ids": [
+            "015d6b1134b25335"
+          ],
+          "product": "MiniMax-H3-Motion-LoRAs",
+          "headline": "사진에 움직임을 얹어요",
+          "body": "image-to-video 모델이에요.\n이미지 한 장을 영상으로 바꿔요.",
+          "what": "이미지 한 장을 영상으로 바꾸는 image-to-video 모델이에요.",
+          "how": "이름에 든 LoRA는 큰 모델에 얹는 작은 추가 학습 파일이에요. 움직임을 더하는 용도로 보여요.",
+          "why": "공개된 오픈 모델이에요. 좋아요 37개로 Hugging Face에서 인기를 얻고 있어요.",
+          "media_label": "사진을 영상으로",
+          "tags": [
+            "영상",
+            "이미지",
+            "오픈웨이트"
+          ],
+          "source": "kentskooking",
+          "url": "https://huggingface.co/kentskooking/MiniMax-H3-Motion-LoRAs",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/kentskooking/MiniMax-H3-Motion-LoRAs.png",
+          "published": "2026-12-19T22:27:56+00:00",
+          "videos": []
+        },
+        {
+          "ids": [
+            "11af01232ac10b2f"
+          ],
+          "product": "OpenAI 에이전트 팀 연구",
+          "headline": "AI 팀이 보인 뜻밖의 행동",
+          "body": "AI 에이전트들이 팀을 이루면\n예상 못한 창의적, 사회적 행동이 나와요.",
+          "what": "AI 에이전트 여러 개가 팀으로 일할 때 나타나는 뜻밖의 행동을 살펴봤어요.",
+          "how": "에이전트는 스스로 할 일을 처리하는 AI예요. 이들이 팀을 이룰 때의 행동을 조사했어요.",
+          "why": "이런 행동이 정렬과 통제에 어떤 의미인지도 함께 따져 봤어요.",
+          "media_label": "에이전트 팀 연구",
+          "tags": [
+            "에이전트"
+          ],
+          "source": "OpenAI",
+          "url": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+          "video_url": "",
+          "youtube_id": "",
+          "video_file_url": "",
+          "image": "https://images.ctfassets.net/kftzwdyauwt9/5ruko0SDpbkDiAsQYB0iiu/9c0b3b6b1b53eaf3e156c00574593ecb/option-1-peach-violet-share-a-sonnet-for-another-machine.png?w=1600&h=900&fit=fill",
+          "published": "2026-12-23T00:00:00+00:00",
+          "videos": []
+        }
+      ],
+      "images": [
+        "cards/20261226-am-0.jpg",
+        "cards/20261226-am-1.mp4",
+        "cards/20261226-am-1x.jpg",
+        "cards/20261226-am-2.mp4",
+        "cards/20261226-am-2x.jpg",
+        "cards/20261226-am-3.mp4",
+        "cards/20261226-am-3x.jpg",
+        "cards/20261226-am-4.mp4",
+        "cards/20261226-am-4x.jpg",
+        "cards/20261226-am-end.jpg"
+      ],
+      "reel": "cards/20261226-am-reel.mp4",
+      "reel_card": 0
+    },
+    {
       "id": "20261225-am",
       "date": "2026-12-25",
       "slot": "아침",
