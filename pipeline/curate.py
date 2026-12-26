@@ -213,7 +213,8 @@ def write_topic(topic: dict, text: str) -> dict | None:
         return None
     main = topic["srcs"][0]
     r = _ask(WRITE_SYSTEM.format(), f"제품: {topic['product']}\n회사: {main['source']}\n제목: {main['title']}\n"
-             f"게시일: {main['published'][:10]}\n\n원문 본문:\n{text}")
+             f"게시일: {main['published'][:10]}\n시연 영상: " + ("있음" if any(s.get("videos") for s in topic["srcs"]) else
+             "없음. body에는 화면을 보라는 말 대신 이 소식의 핵심을 한두 문장으로 씁니다.") + f"\n\n원문 본문:\n{text}")
     if not r.get("usable"):
         print("[제외] 달라진 점이 불분명:", topic["product"], "|", r.get("reason", ""))
         return None
