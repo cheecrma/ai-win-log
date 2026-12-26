@@ -99,5 +99,14 @@
     "reel": true,
     "reel_media": "18117045806276466",
     "reel_comment": true
+  },
+  "20261227-am": {
+    "telegram": false,
+    "instagram": true,
+    "ig_media": "18405048385167992",
+    "comment": true,
+    "reel": true,
+    "reel_media": "18230299528338895",
+    "reel_comment": true
   }
 }
