@@ -340,7 +340,7 @@ def render_point(cfg, card, back):
 def render_end(cfg, card, briefs):
     img, d = page(cfg, "")
     if briefs:
-        d.text((PAD, 170), "오늘 나온 다른 소식", font=F("ExtraBold", 68), fill=WHITE)
+        d.text((PAD, 170), "이번 주 다른 소식", font=F("ExtraBold", 68), fill=WHITE)
         y = 310
         for b in briefs[:3]:
             d.text((PAD, y), b["product"], font=F("Bold", 38), fill=ACCENT)
