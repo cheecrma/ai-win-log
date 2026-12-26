@@ -40,7 +40,11 @@ def choose(cfg: dict, topics: list[dict], pid: str) -> tuple[dict, list, bool, d
     tries = [t for t in topics if not t.get("brief_only")][: cfg.get("topic_tries", 8)]
     for n, t in enumerate(tries):
         url = next((s["url"] for s in t["srcs"] if s["type"] == "blog"), t["srcs"][0].get("page_url", ""))
-        card = write_topic(t, article_text(url))
+        text = article_text(url)
+        print("[원문]", t["product"], f"{len(text)}자", url)
+        if len(text) < 600:  # 원문이 막혀 있으면 회사가 직접 쓴 요약과 영상 설명을 근거로 쓴다
+            text = "\n".join([text, *(s["title"] + ". " + s["summary"] for s in t["srcs"])]).strip()
+        card = write_topic(t, text)
         if not card:
             continue
         clips = prepare_videos(card, f"{pid}-{n}")
