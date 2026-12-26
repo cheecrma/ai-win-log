@@ -4,24 +4,16 @@
   "site_url": "https://cheecrma.github.io/ai-win-log/",
   "instagram_handle": "ai.winlog",
   "telegram_channel_url": "",
-  "angle": "이 기술로 새로 가능해진 것과 동작 방식, 인상적인 점",
-  "target_cards": 4,
-  "min_cards": 4,
-  "max_cards": 9,
+  "topic_tries": 8,
+  "category_cooldown_days": 6,
   "lookback_hours": 72,
   "max_candidates": 60,
-  "pool_cards": 12,
-  "video_only": true,
   "instagram_ai_label": false,
+  "max_hashtags": 5,
   "hashtags": [
-    "#AIWINLOG",
-    "#AI",
-    "#인공지능",
     "#AI뉴스",
-    "#AI트렌드",
     "#생성형AI",
-    "#AI툴",
-    "#테크"
+    "#인공지능"
   ],
   "feeds": [
     {
@@ -178,6 +170,5 @@
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHuiy8bXnmK5nisYHUd1J5g"
     }
   ],
-  "daily": true,
-  "explain_slides": true
+  "daily": true
 }

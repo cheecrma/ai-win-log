@@ -9,6 +9,7 @@ import feedparser
 import requests
 
 from .common import SEEN_JSON, load_json, now_kst
+from .sources import allowed, official_name
 
 UA = {"User-Agent": "Mozilla/5.0 (ai-trend-feed bot; +https://github.com)"}
 YT_ID_RE = re.compile(r"(?:youtube\.com/(?:embed/|watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})")
@@ -133,6 +134,27 @@ def _get_html(url: str) -> str:
         return ""
 
 
+DROP_RE = re.compile(r"<(script|style|noscript|svg|nav|header|footer|form|aside)\b.*?</\1>", re.I | re.S)
+BLOCKED_RE = re.compile(r"just a moment|verify you are human|access denied|enable javascript and cookies", re.I)
+
+
+def article_text(url: str, limit: int = 12000) -> str:
+    """원문 본문. 요약만 보고 쓰면 설명이 얇아지므로, 글을 쓰기 직전에 본문을 읽는다."""
+    if not url or "youtube.com" in url or "youtu.be" in url:
+        return ""
+    page = _get_html(url)
+    if not page:
+        return ""
+    page = DROP_RE.sub(" ", page)
+    best = ""
+    for tag in ("article", "main"):
+        for m in re.finditer(rf"<{tag}\b.*?</{tag}>", page, re.I | re.S):
+            t = _clean(m.group(0), limit)
+            best = t if len(t) > len(best) else best
+    text = best if len(best) >= 600 else _clean(page, limit)
+    return "" if len(text) < 1500 and BLOCKED_RE.search(text) else text
+
+
 def _page_entries(feed: dict, seen: dict, limit: int = 12) -> list[dict]:
     """RSS가 없는 공식 뉴스 목록 페이지에서 글 주소를 뽑고, 글마다 제목, 요약, 게시일을 읽는다."""
     from urllib.parse import urljoin, urlparse
@@ -205,6 +227,10 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
                 desc = e.get("media_description") or ""
                 item["summary"] = _clean(desc) or item["summary"]
                 item["page_url"] = _official_link(desc)
+            if not allowed(item):
+                continue  # 허깅페이스 개인 글, 성인용 등
+            if "huggingface.co" in url:
+                item["source"] = official_name(url)
             items.append(item)
             count += 1
         print(f"[수집] {feed['name']}: 새 글 {count}건")

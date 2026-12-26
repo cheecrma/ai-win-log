@@ -10,24 +10,12 @@ from urllib.parse import urlparse
 
 import requests
 
+from .sources import BAD_RE, official_name
+
 UA = {"User-Agent": "Mozilla/5.0 (ai-trend-feed bot; +https://github.com)"}
 AI_RE = re.compile(r"\b(AI|A\.I\.|LLMs?|GPT[\w.-]*|ChatGPT|Claude|Gemini|Gemma|Llama|Qwen|Mistral|DeepSeek|Grok|OpenAI|"
                    r"Anthropic|DeepMind|agents?|agentic|models?|diffusion|Sora|Veo|neural|transformers?|robots?|"
                    r"robotics|text-to-[a-z]+|voice|speech)\b", re.I)
-
-# 화제 글 중 후보로 바로 넣을 공식 도메인 (회사 공식 발표만)
-OFFICIAL = {
-    "openai.com": "OpenAI", "anthropic.com": "Anthropic", "deepmind.google": "Google DeepMind",
-    "blog.google": "Google AI", "research.google": "Google AI", "ai.meta.com": "Meta AI",
-    "mistral.ai": "Mistral AI", "x.ai": "xAI", "huggingface.co": "Hugging Face", "nvidia.com": "NVIDIA",
-    "github.blog": "GitHub", "qwenlm.github.io": "Qwen", "deepseek.com": "DeepSeek",
-    "runwayml.com": "Runway", "runway.com": "Runway", "lumalabs.ai": "Luma AI", "bfl.ai": "Black Forest Labs",
-    "elevenlabs.io": "ElevenLabs", "stability.ai": "Stability AI", "machinelearning.apple.com": "Apple",
-    "microsoft.com": "Microsoft AI", "suno.com": "Suno", "cohere.com": "Cohere", "perplexity.ai": "Perplexity",
-}
-# 얼굴 바꾸기, 성인용처럼 소개하지 않을 데모
-BAD_RE = re.compile(r"face[\s_-]?swap|deepfake|nsfw|uncensored|undress|nude|porn|hentai", re.I)
-
 
 def _id(url: str) -> str:
     return hashlib.sha1(url.encode()).hexdigest()[:16]
@@ -36,14 +24,6 @@ def _id(url: str) -> str:
 def _host(url: str) -> str:
     h = urlparse(url).netloc.lower()
     return h[4:] if h.startswith("www.") else h
-
-
-def _official_name(url: str) -> str:
-    h = _host(url)
-    for dom, name in OFFICIAL.items():
-        if h == dom or h.endswith("." + dom):
-            return name
-    return ""
 
 
 def _norm(url: str) -> str:
@@ -72,7 +52,7 @@ VISUAL_TASKS = ("text-to-video", "image-to-video", "video-to-video", "text-to-im
                 "image-to-3d", "text-to-3d", "text-to-speech", "text-to-audio", "any-to-any", "robotics")
 
 
-def hf_trending(kind: str, limit: int = 20, max_age_days: int = 30, task: str = "") -> list[dict]:
+def hf_trending(kind: str, limit: int = 60, max_age_days: int = 30, task: str = "") -> list[dict]:
     url = (f"https://huggingface.co/api/{kind}?sort=trendingScore&limit={limit}"
            + ("&full=true" if kind == "spaces" else "") + (f"&pipeline_tag={task}" if task else ""))
     try:
@@ -90,9 +70,11 @@ def hf_trending(kind: str, limit: int = 20, max_age_days: int = 30, task: str = 
         except ValueError:
             continue
         text = " ".join([rid, str(card.get("title", "")), str(card.get("short_description", ""))])
-        if created < cutoff or BAD_RE.search(text):
-            continue
-        out.append({"id": rid, "rank": rank, "likes": r.get("likes", 0), "created": created.isoformat(),
+        page = f"https://huggingface.co/{'spaces/' if kind == 'spaces' else ''}{rid}"
+        owner = official_name(page)
+        if created < cutoff or BAD_RE.search(text) or not owner:
+            continue  # 개인이 올린 합성, 변형 모델은 제외하고 회사 공식 계정만
+        out.append({"id": rid, "owner": owner, "rank": rank, "likes": r.get("likes", 0), "created": created.isoformat(),
                     "title": card.get("title") or rid.split("/")[-1], "short": card.get("short_description", ""),
                     "pipeline": r.get("pipeline_tag", "")})
     return out
@@ -102,10 +84,10 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
     """기존 후보에 화제 표시(hot)를 달고, 화제인 공식 발표와 인기 데모를 새 후보로 돌려준다."""
     hn = hn_hot()
     spaces = hf_trending("spaces")
-    models = hf_trending("models", limit=25, max_age_days=21)
+    models = hf_trending("models", limit=100, max_age_days=21)
     visual = {m["id"]: m for m in models if m["pipeline"] in VISUAL_TASKS}
     for task in ("text-to-video", "image-to-video"):
-        for m in hf_trending("models", limit=8, max_age_days=30, task=task):
+        for m in hf_trending("models", limit=40, max_age_days=30, task=task):
             visual.setdefault(m["id"], m)
     print(f"[화제] Hacker News {len(hn)}건, Hugging Face 데모 {len(spaces)}건, 모델 {len(models)}건, "
           f"영상, 이미지 생성 모델 {len(visual)}건")
@@ -119,7 +101,7 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
     have = {_norm(it["url"]) for it in items}
     extra = []
     for h in hn:
-        name = _official_name(h["url"])
+        name = official_name(h["url"])
         if not name or _norm(h["url"]) in have or _id(h["url"]) in seen:
             continue
         extra.append({
@@ -134,7 +116,7 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
         if _id(url) in seen:
             continue
         extra.append({
-            "id": _id(url), "source": s["id"].split("/")[0], "type": "blog", "title": s["title"], "url": url,
+            "id": _id(url), "source": s["owner"], "type": "blog", "title": s["title"], "url": url,
             "published": s["created"],
             "summary": (s["short"] or "") + f" (Hugging Face에서 지금 바로 써볼 수 있는 데모, 인기 {s['rank']}위, 좋아요 {s['likes']})",
             "image": "", "youtube_id": "", "video_file_url": "", "page_url": "",
@@ -145,9 +127,9 @@ def apply_trends(items: list[dict], seen: dict) -> tuple[list[dict], dict]:
         if _id(url) in seen or _norm(url) in have:
             continue
         extra.append({
-            "id": _id(url), "source": m["id"].split("/")[0], "type": "blog", "title": m["id"].split("/")[-1],
+            "id": _id(url), "source": m["owner"], "type": "blog", "title": m["id"].split("/")[-1],
             "url": url, "published": m["created"],
-            "summary": f"Hugging Face에서 지금 인기인 새 {m['pipeline']} 모델 (좋아요 {m['likes']}). 공개된 오픈 모델.",
+            "summary": f"Hugging Face에서 지금 인기인 새 {m['pipeline']} 모델 (좋아요 {m['likes']}). {m['owner']} 공식 계정에서 공개.",
             "image": "", "youtube_id": "", "video_file_url": "", "page_url": "",
             "hot": f"Hugging Face 인기 {m['pipeline']} 모델",
         })

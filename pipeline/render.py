@@ -1,29 +1,25 @@
-"""인스타 캐러셀 슬라이드(1080x1350) 렌더링.
-- 1장: 날짜 표지 (2026년 12월 17일 오전 정리)
-- 2장~: 위 공식 미디어(브라우저 창 프레임 + 출처) / 아래 번호, 제목, 대화체 설명
-영상이 있는 장은 mp4, 나머지는 jpg로 저장한다."""
-import re
+"""인스타 캐러셀(1080x1350)과 릴스(1080x1920) 렌더링. 하루에 소식 하나를 깊게 다룬다.
+표지(시연 영상 전체 화면) → 시연 → 전과 후 → 동작 방식 → 추가 시연 → 수치와 눈여겨볼 점 → 다른 소식, 팔로우
+시연 화면이 주인공이고, 글자는 그 위나 아래에 얹는다. 영상 장은 mp4, 글 장은 jpg로 저장한다."""
 import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from .common import ROOT, WEEKDAYS_KO
+from .footage import best_window, framing, overlap, probe, scan
 from .media import TMP
+from .sources import source_label
 
 W, H = 1080, 1350
+RW, RH = 1080, 1920
 PAD = 72
 BLACK = (11, 11, 13)
 WHITE = (250, 250, 248)
-GRAY = (150, 150, 158)
-DIM = (70, 70, 78)
+SOFT = (226, 226, 230)
+GRAY = (160, 160, 168)
+PANEL = (28, 28, 33)
 ACCENT = (214, 255, 63)          # 라임
-TOP_A, TOP_B = (232, 235, 241), (200, 209, 222)
-
-SPLIT = 760                       # 위 미디어 영역 / 아래 텍스트 영역 경계
-WIN = (44, 64, W - 44, 676)       # 브라우저 창
-BAR = 54                          # 창 제목 표시줄 높이
-MEDIA = (WIN[0], WIN[1] + BAR, WIN[2], WIN[3])
 
 FONT_DIR = ROOT / "fonts"
 
@@ -82,352 +78,377 @@ def spaced_len(d, text, font, gap):
     return sum(d.textlength(ch, font=font) + gap for ch in text) - gap
 
 
-def gradient(size, a, b):
-    g = Image.linear_gradient("L").resize(size)
-    return Image.composite(Image.new("RGB", size, b), Image.new("RGB", size, a), g)
+def balance(d, text, font, max_w):
+    """줄 수는 그대로 두고 폭을 좁혀, 마지막 줄에 한 단어만 남지 않게 고르게 나눈다."""
+    lines = wrap(d, text, font, max_w)
+    if len(lines) < 2:
+        return lines
+    w = max_w
+    while w > max_w * 0.5:
+        t = wrap(d, text, font, w - 20)
+        if len(t) != len(lines):
+            break
+        lines, w = t, w - 20
+    return lines
 
 
-# ---------- 1장: 표지 (오늘의 대표 소식을 크게, 날짜는 작게) ----------
-def render_cover(post: dict, cfg: dict) -> Image.Image:
+def fit(d, text, weight, sizes, max_w, max_lines):
+    """줄 수 안에 들어가는 가장 큰 글자 크기와 줄 나눔."""
+    for size in sizes:
+        f = F(weight, size)
+        lines = balance(d, text, f, max_w)
+        if len(lines) <= max_lines:
+            return f, lines
+    lines = wrap(d, text, f, max_w)[:max_lines]
+    lines[-1] = lines[-1].rstrip(" ,.") + "…"
+    return f, lines
+
+
+def put(d, x, y, lines, font, fill, lh=1.2):
+    for ln in lines:
+        d.text((x, y), ln, font=font, fill=fill)
+        y += int(font.size * lh)
+    return y
+
+
+def pill(d, x, y, text, font, bg=ACCENT, fg=BLACK, px=24, h=None):
+    h = h or int(font.size * 1.75)
+    w = d.textlength(text, font=font) + px * 2
+    d.rounded_rectangle((x, y, x + w, y + h), radius=h // 2, fill=bg)
+    d.text((x + px, y + h / 2), text, font=font, fill=fg, anchor="lm")
+    return x + w
+
+
+def shade(img, y0, y1, a0, a1):
+    """세로로 짙어지거나 옅어지는 검은 막. 영상 위 글자가 읽히게 한다."""
+    ramp = Image.new("L", (1, max(1, y1 - y0)))
+    n = ramp.height
+    ramp.putdata([int(a0 + (a1 - a0) * k / n) for k in range(n)])
+    ramp = ramp.resize((img.width, n))
+    img.alpha_composite(Image.merge("RGBA", (*[Image.new("L", ramp.size, 6)] * 3, ramp)), (0, y0))
+
+
+def layer(size):
+    img = Image.new("RGBA", size, (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
+
+
+def brand_bar(d, cfg, right: str, y=PAD, width=W):
+    spaced(d, (PAD, y), cfg["brand"].upper(), F("Bold", 28), WHITE, 6)
+    f = F("SemiBold", 28)
+    d.text((width - PAD, y), right, font=f, fill=WHITE, anchor="ra")
+
+
+# ---------- 영상 합성 ----------
+class Clip:
+    """원본 시연 영상 하나와, 그 안에서 고른 구간과 구도."""
+
+    def __init__(self, path: Path, whole: bool = False):
+        self.path = path
+        self.w, self.h, self.dur = probe(path)
+        self.frames = scan(path)
+        self.whole = whole          # 글 화면 스크롤처럼 자르면 안 되는 영상
+
+    def pick(self, seconds, avoid=None) -> dict:
+        win = best_window(self.frames, seconds, avoid)
+        look = {"mode": "wide", "cx": 0.5} if self.whole else framing(self.frames, win, self.w, self.h)
+        return {"clip": self, "win": win, **look}
+
+
+def _even(n) -> int:
+    return int(n) // 2 * 2
+
+
+def compose(shot: dict, size, box, overlays, dur: float, out: Path, feather=0) -> bool:
+    """흐린 배경 위에 시연 영상을 box=(x, y, w, h)에 놓고 글자 층을 얹는다.
+    overlays: [(RGBA 이미지, 시작 초, 끝 초)]"""
+    c, (sw, sh) = shot["clip"], size
+    x, y, bw, bh = (_even(v) for v in box)
+    cw, ch = min(c.w, c.h * bw / bh), min(c.h, c.w * bh / bw)
+    cx = max(0, min(c.w - cw, shot["cx"] * c.w - cw / 2))
+    key = out.stem
+    start, length = shot["win"]
+    cmd = ["ffmpeg", "-y", "-loglevel", "error"]
+    seg = TMP / f"{key}-seg.mp4"     # 구간을 먼저 잘라야 짧은 영상을 매끄럽게 반복할 수 있다
+    cut = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start:.2f}", "-i", str(c.path), "-t", f"{length:.2f}",
+           "-an", "-vf", "fps=30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", str(seg)]
+    if subprocess.run(cut).returncode:
+        return False
+    cmd += ["-stream_loop", "-1", "-i", str(seg)]
+    fill = (bw, bh) == (_even(sw), _even(sh))
+    g = (f"[0:v]crop={_even(cw)}:{_even(ch)}:{int(cx)}:{int((c.h - ch) / 2)},scale={bw}:{bh}:flags=lanczos,setsar=1[fg0];")
+    if fill:
+        g += "[fg0]null[base];"
+    else:
+        g = "[0:v]split[a][b];" + g.replace("[0:v]", "[b]", 1)
+        g += (f"[a]scale={_even(sw / 6)}:{_even(sh / 6)}:force_original_aspect_ratio=increase,"
+              f"crop={_even(sw / 6)}:{_even(sh / 6)},gblur=sigma=9,eq=brightness=-0.16:saturation=0.8,"
+              f"scale={sw}:{sh}:flags=bicubic,setsar=1[bg];")
+        if feather:
+            mask = Image.new("L", (bw, bh), 255)
+            md = ImageDraw.Draw(mask)
+            for k in range(feather):
+                v = int(255 * k / feather)
+                md.line((0, bh - 1 - k, bw, bh - 1 - k), fill=v)
+                if y > 0:
+                    md.line((0, k, bw, k), fill=v)
+            mp = TMP / f"{key}-mask.png"
+            mask.save(mp)
+            cmd += ["-loop", "1", "-i", str(mp)]
+            g += "[1:v]format=gray[mk];[fg0]format=rgba[fr];[fr][mk]alphamerge[fg];"
+        else:
+            g += "[fg0]null[fg];"
+        g += f"[bg][fg]overlay={x}:{y}[base];"
+    idx = 2 if (feather and not fill) else 1
+    last = "base"
+    for k, (im, t0, t1) in enumerate(overlays):
+        op = TMP / f"{key}-ov{k}.png"
+        im.save(op)
+        cmd += ["-loop", "1", "-i", str(op)]
+        when = "" if t0 <= 0 and t1 >= dur else f":enable='between(t,{t0},{t1 - 0.001})'"
+        g += f"[{last}][{idx}:v]overlay=0:0{when}[o{k}];"
+        last, idx = f"o{k}", idx + 1
+    cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-filter_complex", g + f"[{last}]format=yuv420p[out]",
+            "-map", "[out]", "-map", f"{idx}:a", "-t", f"{dur:.2f}", "-r", "30", "-c:v", "libx264",
+            "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)]
+    return subprocess.run(cmd).returncode == 0 and out.exists()
+
+
+def still(shot: dict, name: str, at: float = 0.5) -> Image.Image | None:
+    png = TMP / f"{name}-still.png"
+    t = shot["win"][0] + shot["win"][1] * at
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(shot["clip"].path),
+                    "-frames:v", "1", str(png)])
+    return Image.open(png).convert("RGB") if png.exists() else None
+
+
+def area(shot: dict, sw: int, top: int, tall_h: int) -> tuple:
+    """구도에 맞는 영상 자리. 어떤 구도든 화면 폭을 꽉 채운다."""
+    if shot["mode"] == "tall":
+        return 0, 0, sw, tall_h
+    if shot["mode"] == "square":
+        return 0, top - 60, sw, sw
+    c = shot["clip"]
+    return 0, top, sw, min(sw, int(sw * c.h / c.w))
+
+
+# ---------- 1장: 표지 ----------
+def render_cover(post: dict, cfg: dict, card: dict, shot: dict, out: Path) -> bool:
     dt = post["dt"]
+    img, d = layer((W, H))
+    shade(img, 0, 260, 190, 0)
+    shade(img, 560, 900, 0, 215)
+    shade(img, 900, H, 215, 250)
+    brand_bar(d, cfg, f"{dt.month}.{dt.day} {WEEKDAYS_KO[dt.weekday()]}")
+    f, lines = fit(d, card["cover_hook"], "ExtraBold", (112, 104, 96, 88, 80), W - PAD * 2, 3)
+    y = H - PAD - 64 - 40 - int(f.size * 1.16) * len(lines)
+    pill(d, PAD, y - 84, card["category"], F("Bold", 32))
+    put(d, PAD, y, lines, f, WHITE, 1.16)
+    d.text((PAD, H - PAD), f"{card['product']}  |  {card['source']}", font=F("Medium", 32), fill=SOFT, anchor="ls")
+    d.text((W - PAD, H - PAD), "넘겨보기  →", font=F("Bold", 32), fill=ACCENT, anchor="rs")
+    return compose(shot, (W, H), area(shot, W, 170, H), [(img, 0, 99)], min(6, max(4, shot["win"][1])), out,
+                   feather=90 if shot["mode"] == "square" else 0)
+
+
+# ---------- 시연 장 ----------
+def render_demo(cfg: dict, card: dict, shot: dict, out: Path, title: str, body: str) -> bool:
+    img, d = layer((W, H))
+    shade(img, 0, 220, 170, 0)
+    shade(img, 760, 980, 0, 235)
+    shade(img, 980, H, 235, 252)
+    brand_bar(d, cfg, card["product"])
+    f, lines = fit(d, body, "SemiBold", (50, 46, 42, 38), W - PAD * 2, 4)
+    y = H - PAD - 52 - int(f.size * 1.42) * len(lines)
+    d.text((PAD, y - 62), title, font=F("Bold", 36), fill=ACCENT)
+    put(d, PAD, y, lines, f, WHITE, 1.42)
+    d.text((PAD, H - PAD + 8), "영상 출처: " + source_label(card), font=F("Medium", 26), fill=GRAY, anchor="ls")
+    return compose(shot, (W, H), area(shot, W, 230, H), [(img, 0, 99)], max(3.5, shot["win"][1]), out,
+                   feather=90 if shot["mode"] == "square" else 0)
+
+
+# ---------- 글 장 ----------
+def page(cfg: dict, right: str, back: Image.Image | None = None):
     img = Image.new("RGB", (W, H), BLACK)
+    if back is not None:             # 시연 장면을 아주 흐리게 깔아 장마다 이어지는 느낌을 준다
+        b = ImageOps.fit(back, (W // 6, H // 6)).filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BICUBIC)
+        img = Image.blend(img, ImageEnhance.Color(b).enhance(0.9), 0.24)
     d = ImageDraw.Draw(img)
+    brand_bar(d, cfg, right)
+    return img, d
 
-    brand = cfg["brand"].upper()
-    spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
-    ampm = "" if cfg.get("daily") else (" 오전" if post["slot"] == "아침" else " 오후")
-    tag = f"{dt.month}.{dt.day} {WEEKDAYS_KO[dt.weekday()]}{ampm}"
-    f_tag = F("SemiBold", 28)
-    tw = d.textlength(tag, font=f_tag)
-    d.rounded_rectangle((W - PAD - tw - 44, PAD - 8, W - PAD, PAD + 40), radius=24, outline=ACCENT, width=2)
-    d.text((W - PAD - tw - 22, PAD - 2), tag, font=f_tag, fill=ACCENT)
 
-    # 훅: 오늘 가장 앞선 소식의 한 줄을 크게 (피드에서 스크롤을 멈추게)
-    n = len(post["cards"])
-    d.text((PAD, 156), f"오늘의 AI {n}가지, 넘겨서 확인하세요" if cfg.get("daily") else f"오늘 새로 나온 AI {n}가지",
-           font=F("Bold", 36), fill=ACCENT)
-    first = post["cards"][0] if post["cards"] else {"headline": "", "product": "", "source": ""}
-    hero = post.get("cover_hook") or first["headline"]
-    for size in (96, 88, 80, 72):
-        f_hero = F("ExtraBold", size)
-        if len(wrap(d, hero, f_hero, W - PAD * 2)) <= 2:
-            break
-    y = block(d, (PAD, 214), hero, f_hero, WHITE, W - PAD * 2, 1.14, 2)
-    sub_t = first["product"] + (f"  |  {first['source']}" if first.get("source") else "")
-    d.text((PAD, y + 14), sub_t, font=F("Medium", 32), fill=GRAY)
-    d.rectangle((PAD, 560, PAD + 120, 568), fill=ACCENT)
+def render_change(cfg, card, back):
+    img, d = page(cfg, card["product"], back)
+    d.text((PAD, 170), "뭐가 달라졌나", font=F("ExtraBold", 76), fill=WHITE)
+    for y, h, lab, text, bg, fg, lc in (
+            (320, 370, "전에는", card["before"], PANEL, SOFT, GRAY),
+            (770, 470, "이제는", card["after"], ACCENT, BLACK, BLACK)):
+        d.rounded_rectangle((PAD, y, W - PAD, y + h), radius=36, fill=bg)
+        d.text((PAD + 48, y + 44), lab, font=F("Bold", 36), fill=lc)
+        big = (68, 62, 56, 50, 46) if lab == "이제는" else (54, 50, 46, 42)
+        f, lines = fit(d, text, "ExtraBold" if lab == "이제는" else "SemiBold", big, W - PAD * 2 - 96, 4)
+        block_h = int(f.size * 1.32) * len(lines)
+        put(d, PAD + 48, y + 104 + (h - 104 - 40 - block_h) // 2, lines, f, fg, 1.32)
+    cx = W // 2
+    d.polygon([(cx - 28, 714), (cx + 28, 714), (cx, 746)], fill=ACCENT)
+    return img
 
-    # 오늘 다룬 항목: 개수(3~9개)에 따라 줄 높이와 형태를 바꿔 표지 안에 딱 맞춘다
-    top, bottom = 610, H - PAD - 60
-    n = len(post["cards"])
-    if n <= 5:
-        y = top + 10
-        f_no, f_prod, f_title = F("Bold", 30), F("Bold", 40), F("Medium", 30)
-        for i, c in enumerate(post["cards"], 1):
-            d.text((PAD, y + 6), f"{i:02d}", font=f_no, fill=ACCENT)
-            d.text((PAD + 70, y), c["product"], font=f_prod, fill=WHITE)
-            y2 = block(d, (PAD + 70, y + 54), c["headline"], f_title, GRAY, W - PAD * 2 - 70, 1.25, 1)
-            y = y2 + 26
-            if i < n:
-                d.line((PAD + 70, y - 14, W - PAD, y - 14), fill=(38, 38, 44), width=2)
+
+def render_steps(cfg, card, back):
+    img, d = page(cfg, card["product"], back)
+    d.text((PAD, 170), "어떻게 되는 걸까", font=F("ExtraBold", 76), fill=WHITE)
+    y, gap = 330, 300
+    d.line((PAD + 44, y + 60, PAD + 44, y + gap * 2 + 40), fill=(70, 70, 78), width=4)
+    for i, s in enumerate(card["steps"], 1):
+        d.ellipse((PAD, y, PAD + 88, y + 88), fill=ACCENT)
+        d.text((PAD + 44, y + 44), str(i), font=F("ExtraBold", 48), fill=BLACK, anchor="mm")
+        f, lines = fit(d, s, "SemiBold", (54, 50, 46, 42), W - PAD * 2 - 130, 3)
+        put(d, PAD + 130, y + 10, lines, f, WHITE, 1.36)
+        y += gap
+    return img
+
+
+def render_point(cfg, card, back):
+    """수치가 있으면 숫자를 가장 크게, 없으면 눈여겨볼 점을 크게."""
+    img, d = page(cfg, card["product"], back)
+    n = card.get("number")
+    if n:
+        d.text((PAD, 180), "숫자로 보면", font=F("Bold", 40), fill=ACCENT)
+        f, lines = fit(d, n["value"], "Black", (260, 220, 180, 150, 120, 96), W - PAD * 2, 1)
+        d.text((PAD - 6, 250), lines[0], font=f, fill=ACCENT)
+        fl, ll = fit(d, n["label"], "Bold", (54, 48, 44), W - PAD * 2, 2)
+        y = put(d, PAD, 250 + int(f.size * 1.25), ll, fl, WHITE, 1.35) + 70
+        d.rectangle((PAD, y, W - PAD, y + 2), fill=(80, 80, 88))
+        y += 60
     else:
-        row = (bottom - top) // n                      # 6개 약 98px, 9개 약 65px
-        s_prod = min(36, int(row * 0.46))
-        f_no, f_prod, f_title = F("Bold", int(s_prod * 0.8)), F("Bold", s_prod), F("Medium", int(s_prod * 0.8))
-        x_prod = PAD + 64
-        for i, c in enumerate(post["cards"], 1):
-            y = top + (i - 1) * row
-            cy = y + (row - s_prod) // 2
-            d.text((PAD, cy + 4), f"{i:02d}", font=f_no, fill=ACCENT)
-            prod = c["product"]
-            d.text((x_prod, cy), prod, font=f_prod, fill=WHITE)
-            x_t = x_prod + d.textlength(prod, font=f_prod) + 22
-            room = W - PAD - x_t
-            title = c["headline"]
-            if room > 80:
-                while title and d.textlength(title, font=f_title) > room:
-                    title = title[:-2] + "…" if len(title) > 2 else ""
-                d.text((x_t, cy + int(s_prod * 0.14)), title, font=f_title, fill=GRAY)
-            if i < n:
-                d.line((x_prod, y + row - 1, W - PAD, y + row - 1), fill=(38, 38, 44), width=2)
-
-    d.text((PAD, H - PAD - 34), "@" + cfg.get("instagram_handle", ""), font=F("Bold", 32), fill=WHITE)
-    f_tl = F("Medium", 26)
-    tl = cfg.get("tagline", "")
-    d.text((W - PAD - d.textlength(tl, font=f_tl), H - PAD - 30), tl, font=f_tl, fill=GRAY)
+        y = 180
+    if card.get("notable"):
+        d.text((PAD, y), "눈여겨볼 점", font=F("Bold", 40), fill=ACCENT)
+        f, lines = fit(d, card["notable"], "SemiBold" if n else "ExtraBold",
+                       (48, 44, 40) if n else (76, 68, 60, 54), W - PAD * 2, 4 if n else 6)
+        y = put(d, PAD, y + 72, lines, f, WHITE, 1.4)
+    if card.get("access"):
+        f, lines = fit(d, card["access"], "Bold", (44, 40, 36), W - PAD * 2 - 96, 2)
+        h = 120 + int(f.size * 1.35) * len(lines)
+        y0 = H - PAD - h
+        d.rounded_rectangle((PAD, y0, W - PAD, H - PAD), radius=32, fill=PANEL)
+        d.text((PAD + 48, y0 + 34), "지금 볼 수 있는 곳", font=F("Bold", 30), fill=GRAY)
+        put(d, PAD + 48, y0 + 82, lines, f, WHITE, 1.35)
     return img
 
 
-# ---------- 마지막 장: 팔로우 안내 ----------
-def render_follow(cfg: dict) -> Image.Image:
-    img = Image.new("RGB", (W, H), BLACK)
-    d = ImageDraw.Draw(img)
-    brand = cfg["brand"].upper()
-    spaced(d, (PAD, PAD), brand, F("Bold", 28), WHITE, 6)
-
-    d.text((PAD, 250), "놓치기 쉬운 새 AI,", font=F("ExtraBold", 84), fill=WHITE)
-    d.text((PAD, 350), "매일 골라 드려요", font=F("ExtraBold", 84), fill=ACCENT)
-    d.rectangle((PAD, 490, PAD + 120, 498), fill=ACCENT)
-
-    first_row = (("01", "매일 아침 한 번", "그날 가장 볼 만한 새 AI만 골라요") if cfg.get("daily")
-                 else ("01", "오전, 오후 하루 두 번", "공식 발표에서 새 기술만 골라요"))
-    rows = [first_row,
-            ("02", "실제 데모 영상과 쉬운 설명", "무엇이고 어떻게 되는지 풀어줘요"),
-            ("03", "원문 링크는 댓글에", "더 알고 싶으면 바로 확인해요")]
-    y = 560
-    for no, t1, t2 in rows:
-        d.text((PAD, y + 6), no, font=F("Bold", 30), fill=ACCENT)
-        d.text((PAD + 70, y), t1, font=F("Bold", 42), fill=WHITE)
-        d.text((PAD + 70, y + 56), t2, font=F("Medium", 32), fill=GRAY)
-        y += 140
-
-    handle = "@" + cfg.get("instagram_handle", "")
-    f_b = F("ExtraBold", 46)
-    label = f"팔로우  {handle}"
-    bw = d.textlength(label, font=f_b) + 96
-    by = H - PAD - 150
-    d.rounded_rectangle((PAD, by, PAD + bw, by + 100), radius=50, fill=ACCENT)
-    d.text((PAD + 48, by + 22), label, font=f_b, fill=BLACK)
-    f_tl = F("Medium", 26)
-    tl = cfg.get("tagline", "")
-    d.text((W - PAD - d.textlength(tl, font=f_tl), H - PAD - 30), tl, font=f_tl, fill=GRAY)
-    return img
-
-
-# ---------- 2장~: 본문 ----------
-def _frame(card: dict, media_img: Image.Image | None) -> Image.Image:
-    img = Image.new("RGB", (W, H), BLACK)
-    img.paste(gradient((W, SPLIT), TOP_A, TOP_B), (0, 0))
-
-    # 창 그림자
-    sh = Image.new("L", (W, SPLIT), 0)
-    ImageDraw.Draw(sh).rounded_rectangle((WIN[0] + 4, WIN[1] + 14, WIN[2] - 4, WIN[3] + 14), radius=18, fill=90)
-    sh = sh.filter(ImageFilter.GaussianBlur(18))
-    img.paste((40, 48, 64), (0, 0), sh)
-
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle(WIN, radius=18, fill=(20, 20, 24))
-    d.rounded_rectangle((WIN[0], WIN[1], WIN[2], WIN[1] + BAR + 18), radius=18, fill=(246, 246, 248))
-    d.rectangle((WIN[0], WIN[1] + BAR, WIN[2], WIN[1] + BAR + 18), fill=(20, 20, 24))
-    for k, col in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
-        cx = WIN[0] + 30 + k * 26
-        d.ellipse((cx - 8, WIN[1] + 19, cx + 8, WIN[1] + 35), fill=col)
-    f_lab = F("Bold", 28)
-    lab = card.get("media_label") or card["product"]
-    d.text(((W - d.textlength(lab, font=f_lab)) / 2, WIN[1] + 11), lab, font=f_lab, fill=(30, 30, 34))
-
-    if media_img is not None:
-        mw, mh = MEDIA[2] - MEDIA[0], MEDIA[3] - MEDIA[1]
-        fit = ImageOps.fit(media_img.convert("RGB"), (mw, mh), Image.LANCZOS, centering=(0.5, 0.3))
-        mask = Image.new("L", (mw, mh), 255)
-        ImageDraw.Draw(mask).rounded_rectangle((0, -20, mw, mh), radius=18, fill=255)
-        img.paste(fit, (MEDIA[0], MEDIA[1]), mask)
+def render_end(cfg, card, briefs):
+    img, d = page(cfg, "")
+    if briefs:
+        d.text((PAD, 170), "오늘 나온 다른 소식", font=F("ExtraBold", 68), fill=WHITE)
+        y = 310
+        for b in briefs[:3]:
+            d.text((PAD, y), b["product"], font=F("Bold", 38), fill=ACCENT)
+            f, lines = fit(d, b["brief"], "SemiBold", (46, 42, 38), W - PAD * 2, 1)
+            put(d, PAD, y + 56, lines, f, WHITE)
+            y += 166
     else:
-        f_p = F("Black", 76)
-        t = card["product"]
-        d.text(((W - d.textlength(t, font=f_p)) / 2, (MEDIA[1] + MEDIA[3]) / 2 - 50), t, font=f_p, fill=ACCENT)
-
-    f_cr = F("Medium", 24)
-    cr = card.get("credit") or f"© {card['source']} 공식 발표"
-    d.text((W - 48 - d.textlength(cr, font=f_cr), WIN[3] + 26), cr, font=f_cr, fill=(70, 76, 90))
+        f, lines = fit(d, card.get("question") or "여러분은 어떻게 보세요?", "ExtraBold", (92, 84, 76, 68), W - PAD * 2, 4)
+        d.text((PAD, 220), "댓글로 알려주세요", font=F("Bold", 40), fill=ACCENT)
+        put(d, PAD, 300, lines, f, WHITE, 1.24)
+    y0 = 860
+    d.rounded_rectangle((PAD, y0, W - PAD, H - PAD), radius=40, fill=ACCENT)
+    d.text((PAD + 52, y0 + 56), "이 소식이 궁금할 친구에게", font=F("Bold", 42), fill=BLACK)
+    d.text((PAD + 52, y0 + 112), "지금 보내주세요", font=F("ExtraBold", 78), fill=BLACK)
+    d.text((PAD + 52, H - PAD - 96), "매일 아침 새 AI 하나", font=F("SemiBold", 34), fill=(50, 58, 12))
+    d.text((W - PAD - 52, H - PAD - 98), "@" + cfg.get("instagram_handle", ""), font=F("ExtraBold", 38), fill=BLACK, anchor="ra")
     return img
 
 
-def _text_panel(img: Image.Image, card: dict, idx: int, cfg: dict) -> None:
-    d = ImageDraw.Draw(img)
-    y = SPLIT + 50
-    d.ellipse((PAD, y, PAD + 60, y + 60), fill=(36, 36, 42))
-    f_n = F("Bold", 34)
-    n = str(idx)
-    d.text((PAD + 30 - d.textlength(n, font=f_n) / 2, y + 9), n, font=f_n, fill=WHITE)
-
-    y = block(d, (PAD, y + 90), card["headline"], F("ExtraBold", 66), WHITE, W - PAD * 2, 1.18, 2) + 26
-    # 문장마다 줄을 바꿔 읽기 쉽게, 영역에 맞을 때까지 글자 크기를 줄인다
-    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card["body"]).strip())
-    bottom = H - PAD - 60
-    for size, lh in ((38, 1.5), (35, 1.5), (33, 1.5), (31, 1.45), (29, 1.45), (27, 1.4)):
-        f_body = F("Medium", size)
-        n = len(wrap(d, body, f_body, W - PAD * 2))
-        if y + n * int(size * lh) <= bottom:
-            break
-    max_lines = max(1, (bottom - y) // int(size * lh))
-    block(d, (PAD, y), body, f_body, (226, 226, 230), W - PAD * 2, lh, max_lines)
-
-    f_w = F("Bold", 24)
-    brand = cfg["brand"].upper()
-    spaced(d, (W - PAD - spaced_len(d, brand, f_w, 4), H - PAD - 24), brand, f_w, DIM, 4)
-    if cfg.get("explain_slides", True) and has_explain(card):
-        d.text((PAD, H - PAD - 30), "넘겨서 원리 보기  →", font=F("Bold", 30), fill=ACCENT)
+# ---------- 릴스 ----------
+# 인스타 화면의 위쪽 표시줄, 아래쪽 캡션, 오른쪽 버튼에 가리지 않는 글자 자리
+SAFE_TOP, SAFE_BOTTOM, SAFE_W = 250, 1500, RW - PAD - 150
 
 
-EXPLAIN = (("what", "무엇이 새롭나"), ("how", "어떻게 동작하나"), ("why", "눈여겨볼 점"))
-
-
-def has_explain(card: dict) -> bool:
-    return sum(1 for k, _ in EXPLAIN if str(card.get(k, "")).strip()) >= 2
-
-
-def render_explain(card: dict, idx: int, total: int, cfg: dict, still: Image.Image | None) -> Image.Image:
-    """영상 장 바로 뒤에 붙는 설명 장: 무엇이 새롭나, 어떻게 동작하나, 눈여겨볼 점."""
-    img = Image.new("RGB", (W, H), BLACK)
-    d = ImageDraw.Draw(img)
-    spaced(d, (PAD, PAD), cfg["brand"].upper(), F("Bold", 28), WHITE, 6)
-    f_pg = F("SemiBold", 28)
-    pg = f"{idx} / {total}"
-    d.text((W - PAD - d.textlength(pg, font=f_pg), PAD), pg, font=f_pg, fill=GRAY)
-
-    # 위: 영상 한 장면을 작게 + 제품명, 제목
-    y = 150
-    if still is not None:
-        th = ImageOps.fit(still.convert("RGB"), (240, 135), Image.LANCZOS, centering=(0.5, 0.4))
-        m = Image.new("L", th.size, 0)
-        ImageDraw.Draw(m).rounded_rectangle((0, 0, *th.size), radius=14, fill=255)
-        img.paste(th, (W - PAD - 240, y), m)
-        tw = W - PAD * 2 - 270
+def render_reel(cfg: dict, card: dict, shot: dict, out: Path) -> bool:
+    """처음부터 결과 화면을 크게 보여주고, 아래 자막만 전 → 후 → 수치 순으로 바꾼다. 영상만 봐도 내용이 끝난다."""
+    n = card.get("number")
+    last = n["label"] if n else (card.get("notable") or card["body"])
+    beats = [("", card["body"], 0, 3.2), ("전에는", card["before"], 3.2, 6.4),
+             ("이제는", card["after"], 6.4, 10.2), ("숫자로 보면" if n else "눈여겨볼 점", last, 10.2, 14)]
+    base, d = layer((RW, RH))
+    shade(base, 0, 460, 225, 195)
+    shade(base, 460, 760, 195, 0)
+    shade(base, 960, 1260, 0, 225)
+    shade(base, 1260, RH, 225, 250)
+    spaced(d, (PAD, SAFE_TOP - 70), cfg["brand"].upper(), F("Bold", 28), WHITE, 6)
+    f, lines = fit(d, card["cover_hook"], "ExtraBold", (108, 100, 92, 84, 76), RW - PAD * 2, 2)
+    put(d, PAD, SAFE_TOP, lines, f, WHITE, 1.16)
+    overlays = [(base, 0, 99)]
+    for lab, text, t0, t1 in beats:
+        im, dd = layer((RW, RH))
+        f, lines = fit(dd, text, "Bold", (60, 56, 52, 48, 44), SAFE_W, 3)
+        y = SAFE_BOTTOM - int(f.size * 1.36) * 3
+        if lab:
+            pill(dd, PAD, y - 84, lab, F("Bold", 34), bg=ACCENT if lab != "전에는" else (70, 70, 78),
+                 fg=BLACK if lab != "전에는" else WHITE)
+        if n and t1 >= 14:
+            fv, lv = fit(dd, n["value"], "Black", (150, 130, 110, 90), SAFE_W, 1)
+            put(dd, PAD, y - 6, lv, fv, ACCENT)
+            f, lines = fit(dd, text, "Bold", (48, 44, 40), SAFE_W, 1)
+            y = SAFE_BOTTOM - 62
+        put(dd, PAD, y, lines, f, WHITE, 1.36)
+        if t1 >= 14:
+            dd.text((PAD, SAFE_BOTTOM + 34), "매일 아침 새 AI 하나, @" + cfg.get("instagram_handle", ""),
+                    font=F("Bold", 34), fill=ACCENT)
+        else:
+            dd.text((PAD, SAFE_BOTTOM + 34), f"{card['product']}  |  {card['source']}", font=F("Medium", 32), fill=GRAY)
+        overlays.append((im, t0, t1))
+    if shot["mode"] == "tall":
+        # 화질이 충분하면 세로 화면을 꽉 채우고, 아니면 4:5로 키워 위아래를 자연스럽게 잇는다
+        box = (0, 0, RW, RH) if shot["clip"].h >= 1000 else (0, 200, RW, 1350)
+    elif shot["mode"] == "square":
+        box = (0, 340, RW, RW)
     else:
-        tw = W - PAD * 2
-    d.text((PAD, y), card["product"], font=F("Bold", 34), fill=ACCENT)
-    yb = block(d, (PAD, y + 50), card["headline"], F("ExtraBold", 54), WHITE, tw, 1.18, 2)
-    y = max(yb, y + 150) + 30
-    d.rectangle((PAD, y, W - PAD, y + 2), fill=(38, 38, 44))
-    y += 44
-
-    # 아래: 세 단락. 영역에 맞을 때까지 글자 크기를 줄인다
-    parts = [(lab, str(card.get(k, "")).strip()) for k, lab in EXPLAIN if str(card.get(k, "")).strip()]
-    bottom = H - PAD - 60
-    for size, lh in ((40, 1.5), (38, 1.5), (36, 1.5), (34, 1.48), (32, 1.45), (30, 1.42), (28, 1.4)):
-        f_t = F("Medium", size)
-        need = sum(58 + len(wrap(d, re.sub(r"(?<=[.!?…])\s+", "\n", t), f_t, W - PAD * 2)) * int(size * lh) + 40
-                   for _, t in parts)
-        if y + need <= bottom:
-            break
-    f_lab = F("Bold", 28)
-    for lab, t in parts:
-        lw = d.textlength(lab, font=f_lab)
-        d.rounded_rectangle((PAD, y, PAD + lw + 36, y + 44), radius=22, fill=(36, 36, 42))
-        d.text((PAD + 18, y + 6), lab, font=f_lab, fill=ACCENT)
-        y += 58
-        t = re.sub(r"(?<=[.!?…])\s+", "\n", t)
-        y = block(d, (PAD, y), t, f_t, (232, 232, 236), W - PAD * 2, lh, max(1, (bottom - y) // int(f_t.size * lh)))
-        y += 40
-
-    src = f"출처: {card.get('source', '')} 공식 발표, 원문 링크는 댓글에"
-    d.text((PAD, H - PAD - 30), src, font=F("Medium", 26), fill=GRAY)
-    if idx < total:
-        f_n = F("Bold", 28)
-        nx = "다음 AI  →"
-        d.text((W - PAD - d.textlength(nx, font=f_n), H - PAD - 32), nx, font=f_n, fill=WHITE)
-    return img
+        c = shot["clip"]
+        bh = min(RW, int(RW * c.h / c.w))
+        box = (0, 556 + max(0, (608 - bh) // 2), RW, bh)
+    return compose(shot, (RW, RH), box, overlays, 14, out, feather=0 if shot["mode"] == "wide" else 130)
 
 
-def _compose_video(base_png: Path, clip: Path, out: Path) -> bool:
-    mw, mh = MEDIA[2] - MEDIA[0], MEDIA[3] - MEDIA[1]
-    vf = (f"[1:v]scale={mw}:{mh}:force_original_aspect_ratio=increase,crop={mw}:{mh},setsar=1[v];"
-          f"[0:v][v]overlay={MEDIA[0]}:{MEDIA[1]}:shortest=1,format=yuv420p")
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(base_png), "-i", str(clip),
-           "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-           "-filter_complex", vf + "[out]", "-map", "[out]", "-map", "2:a", "-shortest",
-           "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-           "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)]
-    return subprocess.run(cmd).returncode == 0 and out.exists()
-
-
-# ---------- 릴스: 대표 소식 하나를 9:16 세로 영상으로 ----------
-RW, RH = 1080, 1920
-R_VID = (40, 640, RW - 40, 640 + 563)   # 16:9 영상 자리 (1000x563)
-
-
-def render_reel(post: dict, cfg: dict, card: dict, clip: Path, out: Path) -> bool:
-    """릴스용 세로 영상. 인스타 화면의 위쪽 표시줄과 아래쪽 캡션, 오른쪽 버튼에 가리지 않게 글자를 안쪽에 둔다."""
-    img = Image.new("RGB", (RW, RH), BLACK)
-    d = ImageDraw.Draw(img)
-    spaced(d, (PAD, 150), cfg["brand"].upper(), F("Bold", 30), WHITE, 6)
-    tag = "오늘의 AI"
-    f_tag = F("SemiBold", 30)
-    tw = d.textlength(tag, font=f_tag)
-    d.rounded_rectangle((RW - PAD - tw - 48, 140, RW - PAD, 192), radius=26, outline=ACCENT, width=2)
-    d.text((RW - PAD - tw - 24, 147), tag, font=f_tag, fill=ACCENT)
-
-    hero = card["headline"]
-    for size in (92, 84, 76, 68):
-        f_hero = F("ExtraBold", size)
-        if len(wrap(d, hero, f_hero, RW - PAD * 2)) <= 2:
-            break
-    y = block(d, (PAD, 260), hero, f_hero, WHITE, RW - PAD * 2, 1.14, 2)
-    sub_t = card["product"] + (f"  |  {card['source']}" if card.get("source") else "")
-    d.text((PAD, y + 16), sub_t, font=F("Medium", 36), fill=GRAY)
-
-    # 영상 자리 테두리
-    d.rounded_rectangle((R_VID[0] - 2, R_VID[1] - 2, R_VID[2] + 2, R_VID[3] + 2), radius=20, outline=(40, 40, 46), width=2)
-
-    body = re.sub(r"(?<=[.!?…])\s+", "\n", str(card.get("what") or card.get("body", "")).strip())
-    block(d, (PAD, R_VID[3] + 44), body, F("Medium", 38), (226, 226, 230), RW - PAD * 2 - 120, 1.45, 4)
-
-    n = len(post["cards"])
-    cta = f"원리와 나머지 {n - 1}가지는 프로필에서" if n > 1 else "자세한 설명은 프로필에서"
-    f_c = F("Bold", 38)
-    cw = d.textlength(cta, font=f_c) + 80
-    cy = 1478
-    d.rounded_rectangle((PAD, cy, PAD + cw, cy + 84), radius=42, fill=ACCENT)
-    d.text((PAD + 40, cy + 18), cta, font=f_c, fill=BLACK)
-    d.text((PAD, cy + 110), "@" + cfg.get("instagram_handle", ""), font=F("Bold", 34), fill=WHITE)
-
-    base = TMP / f"reel-base-{post['id']}.png"
-    img.save(base)
-    vw, vh = R_VID[2] - R_VID[0], R_VID[3] - R_VID[1]
-    vf = (f"[1:v]scale={vw}:{vh}:force_original_aspect_ratio=increase,crop={vw}:{vh},setsar=1[v];"
-          f"[0:v][v]overlay={R_VID[0]}:{R_VID[1]}:shortest=1,format=yuv420p")
-    # 7초 데모를 두 번 이어 약 14초로 (릴스는 3초 이상, 끝까지 보는 비율이 중요해 짧게 유지)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(base),
-           "-stream_loop", "1", "-i", str(clip), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-           "-filter_complex", vf + "[out]", "-map", "[out]", "-map", "2:a", "-shortest",
-           "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-           "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(out)]
-    return subprocess.run(cmd).returncode == 0 and out.exists()
-
-
-def render_post(post: dict, cfg: dict, out_dir: Path, medias: list[dict]) -> list[str]:
-    """medias[i]는 cards[i]용 {'kind','path'}. docs 기준 상대 경로 목록을 돌려준다."""
+# ---------- 전체 ----------
+def render_post(post: dict, cfg: dict, out_dir: Path, clips: list[Path], whole: bool = False) -> list[str]:
+    """캐러셀과 릴스를 만들고 docs 기준 상대 경로 목록을 돌려준다. 릴스 경로는 post['reel']에 넣는다."""
     out_dir.mkdir(parents=True, exist_ok=True)
     TMP.mkdir(parents=True, exist_ok=True)
-    paths = []
-    cover = out_dir / f"{post['id']}-0.jpg"
-    render_cover(post, cfg).save(cover, "JPEG", quality=93)
-    paths.append(f"cards/{cover.name}")
+    card, pid = post["cards"][0], post["id"]
+    srcs = [Clip(p, whole) for p in clips]
+    main = srcs[0]
+    cover, demo = main.pick(6), main.pick(8)
+    paths: list[str] = []
 
-    total = len(post["cards"])
-    for i, (card, m) in enumerate(zip(post["cards"], medias), 1):
-        still = None
-        if m["kind"] == "image":
-            still = Image.open(m["path"])
-        elif m["kind"] == "video":
-            png = TMP / f"frame-{i}.png"
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(m["path"]), "-frames:v", "1", str(png)])
-            still = Image.open(png) if png.exists() else None
-        img = _frame(card, still)
-        _text_panel(img, card, i, cfg)
+    def video(tag: str, ok) -> None:
+        out = out_dir / f"{pid}-{tag}.mp4"
+        if not ok(out):
+            raise RuntimeError(f"영상 만들기 실패: {out.name}")
+        paths.append(f"cards/{out.name}")
 
-        done = False
-        if m["kind"] == "video":
-            base = TMP / f"base-{i}.png"
-            img.save(base)
-            mp4 = out_dir / f"{post['id']}-{i}.mp4"
-            if _compose_video(base, m["path"], mp4):
-                paths.append(f"cards/{mp4.name}")
-                done = True
-        if not done:
-            jpg = out_dir / f"{post['id']}-{i}.jpg"
-            img.save(jpg, "JPEG", quality=93)
-            paths.append(f"cards/{jpg.name}")
-        # 설명 장: 무엇이 새롭나, 어떻게 동작하나, 눈여겨볼 점 (캐러셀 10장 안에 들어갈 때만)
-        if cfg.get("explain_slides", True) and has_explain(card) and len(paths) < 10:
-            ex = out_dir / f"{post['id']}-{i}x.jpg"
-            render_explain(card, i, total, cfg, still).save(ex, "JPEG", quality=93)
-            paths.append(f"cards/{ex.name}")
+    def image(tag: str, img: Image.Image) -> None:
+        out = out_dir / f"{pid}-{tag}.jpg"
+        img.save(out, "JPEG", quality=93)
+        paths.append(f"cards/{out.name}")
 
-    # 인스타 캐러셀은 10장까지라 자리가 있을 때만 마지막에 팔로우 안내 장을 붙인다
-    if cfg.get("follow_slide", True) and len(paths) < 10:
-        end = out_dir / f"{post['id']}-end.jpg"
-        render_follow(cfg).save(end, "JPEG", quality=93)
-        paths.append(f"cards/{end.name}")
+    back = still(demo, pid)
+    video("0", lambda o: render_cover(post, cfg, card, cover, o))
+    video("1", lambda o: render_demo(cfg, card, demo, o, card["headline"], card["body"]))
+    image("2", render_change(cfg, card, back))
+    if len(card.get("steps") or []) == 3:
+        image("3", render_steps(cfg, card, back))
+    # 추가 시연: 다른 영상이 있으면 그것을, 없으면 같은 영상의 겹치지 않는 구간을 쓴다
+    extra = srcs[1].pick(8) if len(srcs) > 1 else main.pick(7, demo["win"])
+    if len(srcs) > 1 or (not whole and extra["win"][1] >= 4 and overlap(extra["win"], demo["win"]) < 0.25):
+        video("4", lambda o: render_demo(cfg, card, extra, o, "다른 장면도 볼까요", card["after"]))
+    if card.get("number") or card.get("notable"):
+        image("5", render_point(cfg, card, back))
+    image("6", render_end(cfg, card, post.get("briefs") or []))
+
+    if cfg.get("reels", True):
+        reel = out_dir / f"{pid}-reel.mp4"
+        if render_reel(cfg, card, main.pick(14), reel):
+            post["reel"], post["reel_card"] = f"cards/{reel.name}", 0
     return paths

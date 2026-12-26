@@ -6,6 +6,7 @@ import time
 import requests
 
 from .common import env
+from .sources import source_label
 
 GRAPH = "https://graph.facebook.com/v25.0" if env("IG_ACCESS_TOKEN").startswith("EAA") else "https://graph.instagram.com/v25.0"
 
@@ -50,41 +51,43 @@ def find_posted(caption: str, token: str, ig_id: str) -> str:
     return ""
 
 
-def build_caption(post: dict, cfg: dict) -> str:
-    from .common import WEEKDAYS_KO
-    y, m, d = (int(x) for x in post["date"].split("-"))
-    import datetime as _dt
-    wd = WEEKDAYS_KO[_dt.date(y, m, d).weekday()]
-    daily = cfg.get("daily", False)
-    ampm = "" if daily else (" 오전" if post["slot"] == "아침" else " 오후")
-    cards = post["cards"]
-    # 첫 줄은 피드에서 바로 보이는 훅
-    hook = post.get("cover_hook") or (cards[0]["headline"] if cards else "")
-    lines = [f"{hook} ⚡ 오늘의 AI {len(cards)}가지" if len(cards) > 1 else f"{hook} ⚡", ""]
-    for i, c in enumerate(cards, 1):
-        lines.append(f"{i}. {c['product']}: {c['headline']}")
-        if c.get("what"):
-            lines.append("   " + re.sub(r"\s*\n\s*", " ", c["what"]).strip())
-    when = "매일 아침, 그날 가장 볼 만한 새 AI를 쉽게 풀어 올려요" if daily else "매일 오전, 오후 새 AI 기술만 골라 올려요"
-    lines += ["", "가장 놀라운 건 몇 번이었나요? 댓글로 알려주세요 👇",
-              "", f"📌 {when}. 팔로우 @{cfg.get('instagram_handle', '')}",
-              "🔖 저장해두면 나중에 다시 보기 편해요",
-              "🔁 궁금해할 친구에게 보내주세요"]
-    srcs = list(dict.fromkeys(c.get("source", "") for c in cards if c.get("source")))
-    lines += ["", f"{y}년 {m}월 {d}일 {wd}요일{ampm} 정리",
-              "출처: " + ", ".join(srcs) + " 공식 발표", "원문 링크는 댓글에 있어요"]
-    # 해시태그: 기본 태그 + 이번 회차 회사 태그(영문 이름만), 너무 많으면 노출에 불리해 12개까지
-    tags = list(cfg.get("hashtags", []))
-    known = {f["name"].replace(" YouTube", "") for f in cfg.get("feeds", [])}
-    for s_ in srcs:
-        name = s_.replace(" YouTube", "")
-        if name not in known:  # Hugging Face 데모 작성자처럼 수집처가 아닌 이름은 태그로 쓰지 않는다
-            continue
-        name = name.split()[0] if re.search(r"[가-힣]", name) else name  # 한글 이름은 첫 단어(삼성전자)만
-        t = "#" + re.sub(r"[^A-Za-z0-9가-힣]", "", name)
-        if len(t) > 2 and t not in tags:
+def _one_line(t) -> str:
+    return re.sub(r"\s*\n\s*", " ", str(t or "")).strip()
+
+
+def hashtags(card: dict, cfg: dict) -> str:
+    """인스타는 게시물당 해시태그를 5개로 제한한다. 넓은 태그보다 이 소식에 맞는 태그를 앞에 둔다."""
+    from .curate import CATEGORIES
+    tags = []
+    for t in [card.get("company_tag", ""), CATEGORIES.get(card.get("category", ""), ""), *cfg.get("hashtags", [])]:
+        t = "#" + re.sub(r"[^0-9A-Za-z가-힣_]", "", t)
+        if len(t) > 1 and t.lower() not in [x.lower() for x in tags]:
             tags.append(t)
-    lines += ["", " ".join(tags[:12])]
+    return " ".join(tags[: min(5, cfg.get("max_hashtags", 5))])
+
+
+def _story(card: dict) -> list[str]:
+    lines = [f"전에는: {_one_line(card['before'])}", f"이제는: {_one_line(card['after'])}"]
+    if card.get("number"):
+        lines.append(f"숫자로 보면: {card['number']['value']}, {_one_line(card['number']['label'])}")
+    if card.get("notable"):
+        lines += ["", _one_line(card["notable"])]
+    if card.get("access"):
+        lines.append(f"지금 볼 수 있는 곳: {_one_line(card['access'])}")
+    return lines
+
+
+def build_caption(post: dict, cfg: dict) -> str:
+    """캐러셀 캡션. 첫 줄은 중복 게시 확인(find_posted)에도 쓰이므로 날짜를 넣어 릴스, 다른 날과 구분한다."""
+    card = post["cards"][0]
+    _, m, d = (int(x) for x in post["date"].split("-"))
+    lines = [f"{card['cover_hook']} ({m}.{d})", "", _one_line(card["body"]), "", *_story(card)]
+    if post.get("briefs"):
+        lines += ["", "오늘 나온 다른 소식"] + [f"- {b['product']}: {b['brief']}" for b in post["briefs"]]
+    if card.get("question"):
+        lines += ["", f"💬 {_one_line(card['question'])}"]
+    lines += ["", "궁금해할 친구에게 보내주세요. 매일 아침 새 AI 하나, @" + cfg.get("instagram_handle", ""),
+              f"출처: {source_label(card)}, 원문 링크는 댓글에", "", hashtags(card, cfg)]
     return "\n".join(lines)[:2100]
 
 
@@ -141,21 +144,11 @@ def post_instagram(post: dict, cfg: dict) -> str:
 
 
 def build_reel_caption(post: dict, cfg: dict, card: dict) -> str:
-    n = len(post["cards"])
-    body = re.sub(r"\s*\n\s*", " ", str(card.get("body", ""))).strip()
-    lines = [f"{card['headline']} ⚡", "", body, ""]
-    for k, lab in (("what", "무엇이 새롭나"), ("how", "어떻게 동작하나"), ("why", "눈여겨볼 점")):
-        if card.get(k):
-            lines += [f"▸ {lab}: " + re.sub(r"\s*\n\s*", " ", card[k]).strip()]
-    if card.get("what") or card.get("how") or card.get("why"):
-        lines.append("")
-    if n > 1:
-        lines.append(f"👉 오늘 새로 나온 AI {n}가지 전체는 프로필 최신 게시물에서 볼 수 있어요")
-    when = "매일 아침, 그날 가장 볼 만한 새 AI를 쉽게 풀어 올려요" if cfg.get("daily") else "매일 오전, 오후 새 AI 기술만 골라 올려요"
-    lines += [f"📌 {when}. 팔로우 @{cfg.get('instagram_handle', '')}",
-              "🔁 궁금해할 친구에게 보내주세요", "",
-              f"출처: {card.get('source', '')} 공식 발표, 원문 링크는 댓글에 있어요", "",
-              " ".join(list(cfg.get("hashtags", []))[:8])]
+    lines = [f"{card['cover_hook']} 🎬", "", *_story(card)]
+    if card.get("question"):
+        lines += ["", f"💬 {_one_line(card['question'])}"]
+    lines += ["", "어떻게 되는 건지는 프로필의 오늘 게시물에 풀어뒀어요. @" + cfg.get("instagram_handle", ""),
+              f"출처: {source_label(card)}, 원문 링크는 댓글에", "", hashtags(card, cfg)]
     return "\n".join(lines)[:2100]
 
 
@@ -192,8 +185,8 @@ def post_reel(post: dict, cfg: dict) -> str:
 def build_comment(post: dict) -> str:
     """카드별 제목, 출처, 원문 주소를 댓글 한 개로 정리한다. 인스타는 링크를 눌러 열 수 없어 주소를 짧게 쓴다."""
     lines = ["📎 오늘 소개한 내용 원문"]
-    for i, c in enumerate(post["cards"], 1):
-        lines.append(f"{i}. {c['product']} ({c.get('source', '')})")
+    for i, c in enumerate(post["cards"] + (post.get("briefs") or []), 1):
+        lines.append(f"{i}. {c['product']} ({source_label(c)})")
         url = c.get("url", "").replace("https://", "").replace("http://", "").removeprefix("www.").rstrip("/")
         if url:
             lines.append(url)

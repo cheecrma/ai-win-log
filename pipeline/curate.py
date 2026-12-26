@@ -1,171 +1,240 @@
-"""2단계 선별, 작성: LLM이 후보 중 '새로 가능해진 기능'만 골라 카드로 쓴다."""
+"""2단계 선별, 작성. 하루에 소식 하나를 깊게 다룬다.
+1) rank_topics: 후보에서 오늘 다룰 만한 소식을 순서대로 고른다 (최근에 다룬 유형은 제외)
+2) write_topic: 원문 본문을 읽고, 이전과 무엇이 다른지 근거가 있을 때만 카드를 쓴다"""
 import json
 import re
+import time
+from datetime import datetime, timedelta
 
 import requests
 
 from .common import env
 
-SYSTEM = """당신은 인스타그램 AI 신기술 카드뉴스 편집자입니다. 독자는 새로 나온 AI 기술 그 자체가 궁금한 사람입니다.
-후보 목록(각 사 공식 블로그, 공식 YouTube 발표) 중에서 "이제 AI가 이것도 한다"를 말할 수 있는 새 기능, 새 모델, 새 데모만 고릅니다.
+# 유형: 같은 유형이 며칠씩 이어지지 않게 하는 기준. 값은 해시태그
+CATEGORIES = {
+    "영상 생성": "#AI영상", "이미지, 디자인": "#AI이미지", "음성, 음악": "#AI음성", "3D, 월드": "#3D",
+    "로봇": "#로봇", "에이전트": "#AI에이전트", "대화, 모델": "#AI모델", "코딩": "#AI코딩",
+    "과학, 의료": "#AI연구", "검색, 앱": "#AI앱",
+}
 
-선별 규칙
-- 매 회차 최소 {min_cards}장은 게시해야 하니, 후보가 충분하면 {min_cards}장 이상 고릅니다. 큰 발표가 적은 날은 기존 제품의 새 기능 업데이트, 실사용 데모, 연구 데모까지 넓혀서 고릅니다.
-- 쓸 만한 발표를 중요한 순서대로 최대 {pool_cards}장까지 카드로 만듭니다. 실제 게시는 이 중 시연 영상을 구한 앞쪽 {target_cards}장 안팎만 쓰므로, 순서가 곧 우선순위입니다. 해당 없으면 빈 배열.
-- 가장 중요한 기준: has_video가 true인 후보는 공식 페이지에서 실제 데모 영상을 확인한 것입니다. 카드는 실제 움직이는 시연 화면으로 나가므로, 쓸 만한 has_video 후보는 모두 앞쪽에 두고 has_video가 false인 후보는 그 뒤에만 둡니다. youtube_id만 있는 후보는 영상을 쓸 수 없으니 has_video가 false인 것과 같습니다.
-- has_video 후보 안에서는 처음 보는 능력, 눈으로 보면 놀라운 기술(영상, 이미지, 음성 생성, 로봇, 에이전트 시연, 연구 데모)과 hot 값이 있는 화제를 먼저 둡니다.
-- 같은 발표가 블로그 글과 YouTube 영상으로 모두 있으면 둘을 합치고 블로그 글을 포함합니다.
-- Hugging Face 인기 데모는 무엇을 해볼 수 있는 데모인지 알 수 있을 때만 고릅니다.
-- 후보가 충분하면 카드를 {pool_cards}장 가까이 만듭니다. 영상 확보에 실패하는 카드가 있어도 {min_cards}장 이상 남도록 넉넉히 만듭니다.
-- 얼굴 바꾸기, 딥페이크, 성인용 도구, 특정인을 흉내 내는 도구는 고르지 않습니다.
-- 투자, 인사, 소송, 행사 공지, 고객 사례 홍보, 벤치마크 숫자만 있는 글은 제외.
-- 이미 나온 모델이 다른 클라우드나 플랫폼에 들어왔다는 소식(예: 어떤 모델이 Bedrock, SageMaker, Azure에서 제공), 사용법 가이드, 튜토리얼, 구축 방법 글, 관리 기능 같은 소소한 기업용 업데이트는 제외합니다.
-- AI와 직접 관련된 발표만 고릅니다. 뉴스룸(삼성전자, SK텔레콤 등)의 일반 회사 소식, 하드웨어 출시, 사회공헌 글은 AI 기능이 핵심이 아니면 제외합니다. 한국 기업 발표도 같은 기준으로 고릅니다.
-- 같은 발표를 다룬 후보가 여럿이면 하나로 합치고, 영상(youtube_id 또는 has_video)이 있는 후보를 대표로.
-- 후보에 적힌 내용만 씁니다. 숫자, 날짜, 기능을 지어내지 않습니다.
+RANK_SYSTEM = """당신은 인스타그램 AI 채널의 편집장입니다. 하루에 소식 하나만 깊게 다룹니다.
+독자는 AI에 관심은 있지만 개발자는 아닌 사람입니다. 후보에서 오늘 다룰 만한 소식을 좋은 순서대로 최대 8개 고릅니다.
 
-문체 규칙 (중요)
-하루 한 번, 오늘 가장 볼 만한 AI 소식만 깊이 있게 소개하는 게시물입니다. 독자가 끝까지 넘겨 보며 '아, 이게 이런 거구나' 하고 이해하게 만드는 것이 목표입니다.
-카드 순서: 1번은 오늘 가장 눈길을 끄는 시연(실제 영상이 있고, 보는 순간 놀라운 것)으로 둡니다.
+좋은 소식의 기준 (중요한 순서)
+1. 보는 순간 놀라운 결과가 있다. has_video가 true면 원문에 실제 시연 영상이 있다는 뜻이니 우선합니다.
+2. 전에는 안 되던 것이 되거나, 확실히 나아진 점이 있다.
+3. 일반인이 들어 본 회사나 제품이거나, 이름을 몰라도 결과만으로 이해된다.
+4. hot 값이 있어 지금 화제다.
 
-- cover_hook: 표지 맨 위에 크게 들어갈 한 줄. 1번 카드의 놀라운 지점을 궁금증이 생기게 말합니다. 22자 이내. 예) "글 한 줄이 영화 장면이 돼요", "AI가 이제 소리까지 봐요". 낚시성 과장, 물음표 남발 금지.
-- headline: 카드 제목. 한 번에 꽂히는 짧은 한 줄. 18자 이내.
-- body: 영상 바로 아래에 붙는 핵심 한두 문장. 무엇이 되는지만, 60자 이내. 문장 사이는 줄바꿈 문자(\\n).
-- what: '무엇이 새롭나'. 이 기술이 무엇이고 이전에 안 되던 무엇이 되는지. 1~2문장, 70자 이내.
-- how: '어떻게 동작하나'. 입력과 출력, 원리, 구조를 쉬운 말로. 어려운 용어는 한 번 풀어서. 1~2문장, 80자 이내.
-- why: '눈여겨볼 점'. 데모에서 인상적인 장면, 성능 수치, 공개 방식(오픈 모델, 무료 데모 등). 후보에 있는 사실만. 1~2문장, 70자 이내.
-- 모든 문장은 친구에게 설명하듯 대화체("~예요", "~거든요", "~했죠")로, 한 문장 28자 안팎으로 짧게 끊습니다.
-  업무, 현장, 회사, 실무에 어떻게 쓸지 제안하는 문장과 "~해보세요" 같은 권유는 쓰지 않습니다.
-- 모든 문구 안에는 큰따옴표(")를 쓰지 않습니다. 강조가 필요하면 작은따옴표(')를 씁니다. 출력은 반드시 올바른 JSON이어야 합니다.
-- media_label: 영상 창 제목처럼 붙일 짧은 설명. 14자 이내.
-- 가운뎃점(·)과 긴 대시(—)는 쓰지 않습니다. 과장 금지.
+고르지 않는 것
+- 흔한 기능의 반복. 예: 글이나 사진으로 영상을 만든다는 것뿐이고 새로운 점이 없는 모델
+- 투자, 인사, 소송, 행사, 고객 사례, 튜토리얼, 기업용 관리 기능, 다른 클라우드 입점 소식, 벤치마크 점수뿐인 글
+- 얼굴 바꾸기, 딥페이크, 성인용, 특정인 흉내
+- AI가 핵심이 아닌 일반 회사 소식
+
+category는 다음 중 하나를 글자 그대로 씁니다: {categories}
+같은 발표를 다룬 후보가 여럿이면 candidate_ids에 함께 넣고, 블로그 글을 맨 앞에 둡니다.
+brief는 이 소식을 한 줄로 알리는 문장입니다. 24자 이내, "~해요"체.
 
 출력은 JSON 객체 하나만:
-{{"cover_hook": "...",
-  "caption_intro": "게시물 캡션 첫 줄. cover_hook과 같은 내용으로 피드에서 멈춰 보게 하는 한 줄(30자 이내, 이모지 1개 가능)",
-  "question": "기술 자체에 대한 가벼운 질문 한 줄(30자 이내). 업무 활용을 묻지 않습니다",
-  "cards": [{{
-    "candidate_ids": ["대표 후보 id", "합친 후보 id..."],
-    "product": "제품 또는 모델명(20자 이내)",
-    "headline": "...", "body": "...", "what": "...", "how": "...", "why": "...", "media_label": "...",
-    "tags": ["멀티모달","음성","영상","에이전트","오픈웨이트","로보틱스","코딩","이미지" 중 1~3개]
-  }}]}}"""
+{{"topics": [{{"candidate_ids": ["..."], "product": "제품명 20자 이내", "category": "...", "brief": "..."}}]}}"""
+
+WRITE_SYSTEM = """당신은 인스타그램 AI 채널의 작가입니다. 소식 하나를 원문 본문만 근거로 씁니다.
+독자가 '전에는 이랬는데 이제 이렇게 되는구나'를 이해하고 저장하거나 친구에게 보내고 싶게 만드는 것이 목표입니다.
+
+가장 중요한 규칙
+- 원문에 이전 방식, 이전 버전, 기존 한계와 비교해 무엇이 달라졌는지 나와 있지 않으면 {{"usable": false, "reason": "이유"}}만 출력합니다.
+- diff_quote에는 달라진 점의 근거가 되는 원문 문장을 원문 언어 그대로 한 문장 복사합니다.
+- 숫자, 날짜, 기능을 지어내지 않습니다. 원문에 없는 내용은 비웁니다.
+- '글을 넣으면 영상이 나와요'처럼 누구나 아는 설명은 쓰지 않습니다. 이 기술만의 구체적인 내용을 씁니다.
+
+항목
+- cover_hook: 표지의 큰 글씨. 결과를 구체적으로 말합니다. 24자 이내. 낚시성 과장과 물음표 금지.
+  좋은 예) "로봇 오리가 말귀를 알아들어요"  나쁜 예) "사진 한 장이 영상이 돼요"
+- headline: 18자 이내 짧은 제목.
+- body: 시연 영상 아래 붙는 설명. 화면에서 무엇을 보면 되는지. 60자 이내.
+- before: 전에는 어땠나. 45자 이내.   - after: 이제는 어떻게 되나. 45자 이내.
+- number: 원문에 인상적인 수치가 있을 때만. {{"value": "3배", "label": "무엇이 얼마나인지 30자 이내", "quote": "수치가 나온 원문 문장 그대로"}}. 없으면 null.
+- steps: 어떻게 동작하는지 정확히 3단계. 각 42자 이내. 어려운 말은 풀어 씁니다.
+- notable: 눈여겨볼 점이나 원문이 밝힌 한계. 60자 이내.
+- access: 지금 어디서 어떻게 볼 수 있나(공개 범위, 무료 여부). 원문에 있을 때만. 40자 이내. 없으면 "".
+- question: 댓글로 답하기 쉬운 가벼운 질문. 30자 이내.
+- company_tag: 회사나 제품 이름 해시태그 하나. 예) "#OpenAI"
+
+문체: 친구에게 말하듯 "~예요", "~거든요". 한 문장은 28자 안팎. 업무나 회사에서 쓰는 법을 제안하지 않습니다.
+가운뎃점, 긴 대시, 큰따옴표를 문구 안에 쓰지 않습니다. (quote 항목의 큰따옴표는 \\"로 적습니다.)
+
+출력은 JSON 객체 하나만:
+{{"usable": true, "diff_quote": "...", "cover_hook": "...", "headline": "...", "body": "...", "before": "...", "after": "...",
+ "number": null, "steps": ["...", "...", "..."], "notable": "...", "access": "...", "question": "...", "company_tag": "#..."}}"""
 
 
-def _call_llm(system: str, user: str) -> str:
-    provider = env("LLM_PROVIDER", "anthropic").lower()
-    if provider == "openai":
-        r = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {env('OPENAI_API_KEY')}"},
-            json={
-                "model": env("LLM_MODEL", "gpt-6.3-astra"),
-                "response_format": {"type": "json_object"},
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            },
-            timeout=180,
-        )
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
-
-    r = requests.post(
-        "https://api.anthropic.com/v1/messages",
-        headers={
-            "x-api-key": env("ANTHROPIC_API_KEY"),
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        },
-        json={
-            "model": env("LLM_MODEL", "claude-sonnet-5-5"),
-            "max_tokens": 8000,
-            "system": system,
-            "messages": [{"role": "user", "content": user}],
-        },
-        timeout=180,
-    )
+# ---------- LLM 호출 ----------
+def _post(url: str, headers: dict, payload: dict) -> dict:
+    """서버가 잠시 바쁠 때(429, 5xx)만 두 번까지 다시 시도한다."""
+    for wait in (10, 30, 0):
+        r = requests.post(url, headers=headers, json=payload, timeout=180)
+        if r.status_code not in (429, 500, 502, 503, 529) or not wait:
+            break
+        time.sleep(wait)
     if not r.ok:
         print("[LLM error]", r.status_code, r.text[:1000])
     r.raise_for_status()
-    return "".join(b.get("text", "") for b in r.json()["content"] if b.get("type") == "text")
+    return r.json()
 
 
-def _parse_json(text: str) -> dict:
-    m = re.search(r"\{.*\}", text, re.S)
-    if not m:
-        return {"cards": []}
-    try:
-        return json.loads(m.group(0), strict=False)  # 문자열 안 줄바꿈은 허용
-    except json.JSONDecodeError as e:
-        print("[LLM] JSON 형식 오류:", e)
-        return None
+def _call_llm(system: str, user: str) -> str:
+    if env("LLM_PROVIDER", "anthropic").lower() == "openai":
+        d = _post("https://api.openai.com/v1/chat/completions",
+                  {"Authorization": f"Bearer {env('OPENAI_API_KEY')}"},
+                  {"model": env("LLM_MODEL", "gpt-6.3-astra"), "response_format": {"type": "json_object"},
+                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+        return d["choices"][0]["message"]["content"]
+    d = _post("https://api.anthropic.com/v1/messages",
+              {"x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01",
+               "content-type": "application/json"},
+              {"model": env("LLM_MODEL", "claude-sonnet-5-5"), "max_tokens": 8000, "system": system,
+               "messages": [{"role": "user", "content": user}]})
+    return "".join(b.get("text", "") for b in d["content"] if b.get("type") == "text")
 
 
-def _strip_marks(s: str) -> str:
-    return s.replace("·", ", ").replace("—", ", ").replace("–", "-").strip()
-
-
-def curate(cfg: dict, candidates: list[dict], recent: list[str] | None = None) -> dict:
-    empty = {"cover_hook": "", "caption_intro": "", "question": "", "cards": []}
-    if not candidates:
-        return empty
-
-    slim = [
-        {**{k: c[k] for k in ("id", "source", "type", "title", "published", "summary", "youtube_id")},
-         "has_video": bool(c.get("videos") or c.get("video_file_url")), **({"hot": c["hot"]} if c.get("hot") else {})}
-        for c in candidates
-    ]
-    system = SYSTEM.format(max_cards=cfg.get("max_cards", 9), target_cards=cfg.get("target_cards", 7),
-                           pool_cards=cfg.get("pool_cards", 15), min_cards=cfg.get("min_cards", 5),
-                           angle=cfg.get("angle", "실무 활용 아이디어"))
-    user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
-    sig = cfg.get("_signals") or {}
-    if sig.get("hn") or sig.get("hf_models"):
-        user += ("\n\n지금 화제인 것(개발자 커뮤니티 Hacker News 인기 글, Hugging Face 인기 모델)입니다. "
-                 "이 목록과 같은 기술을 다루는 후보는 앞에 둡니다. 이 목록 자체는 카드로 만들지 않습니다:\n"
-                 + "\n".join(f"- {x}" for x in sig.get("hn", []) + sig.get("hf_models", [])))
-    if recent:
-        user += ("\n\n최근 3일 안에 이미 소개한 제품입니다. 같은 발표를 다룬 후보는 고르지 않습니다. "
-                 "같은 제품이라도 확실히 새로운 기능 발표면 고를 수 있습니다:\n" + ", ".join(recent))
-    result = None
+def _ask(system: str, user: str) -> dict:
     for _ in range(3):  # 형식이 깨지면 다시 요청
-        result = _parse_json(_call_llm(system, user))
-        if result is not None:
-            break
-    if result is None:
-        result = {"caption_intro": "", "question": "", "cards": []}
+        m = re.search(r"\{.*\}", _call_llm(system, user), re.S)
+        try:
+            return json.loads(m.group(0), strict=False) if m else {}
+        except json.JSONDecodeError as e:
+            print("[LLM] JSON 형식 오류:", e)
+    return {}
+
+
+def _strip_marks(s) -> str:
+    return str(s or "").replace("·", ", ").replace("—", ", ").replace("–", "-").strip()
+
+
+# ---------- 유형 반복 막기 ----------
+GUESS = [("로봇", r"로봇|robot"), ("음성, 음악", r"음악|노래|음성|받아쓰|더빙|말해요|suno|lyria"),
+         ("3D, 월드", r"3d|월드"), ("코딩", r"코딩|개발"), ("과학, 의료", r"과학|의학|물리|연구"),
+         ("영상 생성", r"영상|애니메이션|video"), ("이미지, 디자인", r"이미지|그림|사진")]
+
+
+def category_of(post: dict) -> str:
+    """회차의 유형. 예전 회차는 유형 기록이 없어 대표 소식의 문구로 짐작한다."""
+    if post.get("category"):
+        return post["category"]
+    c = (post.get("cards") or [{}])[0]
+    text = " ".join([post.get("cover_hook") or "", c.get("headline", ""), c.get("product", "")])
+    return next((name for name, pat in GUESS if re.search(pat, text, re.I)), "대화, 모델")
+
+
+def recent_categories(posts: list[dict], dt: datetime, days: int) -> dict[str, int]:
+    """최근 days일 안에 대표로 다룬 유형 → 며칠 전인지."""
+    out: dict[str, int] = {}
+    for p in posts:
+        ago = (dt.date() - datetime.strptime(p["date"], "%Y-%m-%d").date()).days
+        if 0 < ago <= days:
+            cat = category_of(p)
+            out[cat] = min(ago, out.get(cat, 99))
+    return out
+
+
+def order_topics(topics: list[dict], used: dict[str, int]) -> list[dict]:
+    """최근에 안 다룬 유형만 쓴다. 하나도 없으면 가장 오래전에 다룬 유형부터 쓰되 어제, 그제 유형은 뺀다."""
+    fresh = [t for t in topics if t["category"] not in used]
+    if fresh:
+        return fresh
+    return sorted([t for t in topics if used[t["category"]] > 2], key=lambda t: -used[t["category"]])
+
+
+# ---------- 1) 고르기 ----------
+def rank_topics(cfg: dict, candidates: list[dict], posts: list[dict], dt: datetime) -> list[dict]:
+    if not candidates:
+        return []
+    slim = [{**{k: c[k] for k in ("id", "source", "type", "title", "published")}, "summary": c["summary"][:500],
+             "has_video": bool(c.get("videos") or c.get("video_file_url")),
+             **({"hot": c["hot"]} if c.get("hot") else {})} for c in candidates]
+    used = recent_categories(posts, dt, cfg.get("category_cooldown_days", 6))
+    user = "후보 목록:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
+    hn = (cfg.get("_signals") or {}).get("hn", [])
+    if hn:
+        user += "\n\n지금 개발자 커뮤니티에서 화제인 글입니다. 순서를 정할 때만 참고합니다:\n" + "\n".join(f"- {x}" for x in hn)
+    if used:
+        user += "\n\n최근에 다룬 유형이라 되도록 피합니다: " + " / ".join(used)
+    since = (dt - timedelta(days=14)).strftime("%Y-%m-%d")
+    done = [c["product"] for p in posts if p["date"] >= since for c in p["cards"]]
+    if done:
+        user += "\n\n이미 소개한 제품입니다. 확실히 새로운 발표가 아니면 고르지 않습니다: " + ", ".join(done)
 
     by_id = {c["id"]: c for c in candidates}
-    cards = []
-    for card in result.get("cards", [])[: max(cfg.get("pool_cards", 15), cfg.get("max_cards", 9))]:
-        ids = [i for i in card.get("candidate_ids", []) if i in by_id]
-        if not ids:
-            continue  # 후보에 없는 카드는 버린다 (지어낸 내용 방지)
-        srcs = [by_id[i] for i in ids]
-        main = next((s for s in srcs if s["youtube_id"] or s.get("video_file_url")), srcs[0])
-        cards.append({
-            "ids": ids,
-            "product": _strip_marks(card.get("product", "")),
-            "headline": _strip_marks(card.get("headline", "")),
-            "body": _strip_marks(card.get("body", "")),
-            "what": _strip_marks(card.get("what", "")),
-            "how": _strip_marks(card.get("how", "")),
-            "why": _strip_marks(card.get("why", "")),
-            "media_label": _strip_marks(card.get("media_label", "")),
-            "tags": card.get("tags", [])[:3],
+    topics = []
+    for t in _ask(RANK_SYSTEM.format(categories=" / ".join(CATEGORIES)), user).get("topics", []):
+        ids = [i for i in t.get("candidate_ids", []) if i in by_id]
+        if ids and t.get("category") in CATEGORIES:  # 후보에 없는 소식은 버린다
+            topics.append({"ids": ids, "srcs": [by_id[i] for i in ids], "category": t["category"],
+                           "product": _strip_marks(t.get("product")), "brief": _strip_marks(t.get("brief"))})
+    ordered = order_topics(topics, used)
+    print("[유형 제한]", used, "| 후보", [(t["product"], t["category"]) for t in topics],
+          "| 사용", [t["product"] for t in ordered])
+    # 시연 영상이 확인된 소식을 앞에 둔다 (그 안에서는 편집 순서 유지)
+    ordered.sort(key=lambda t: 0 if any(s.get("videos") or s.get("video_file_url") for s in t["srcs"]) else 1)
+    return ordered + [{**t, "brief_only": True} for t in topics if t not in ordered]
+
+
+# ---------- 2) 쓰기 ----------
+def _words(s: str) -> list[str]:
+    return re.findall(r"[0-9a-z가-힣]+(?:\.[0-9]+)?", s.lower())
+
+
+def quoted(quote: str, text: str, need: float = 0.75) -> bool:
+    """근거 문장이 정말 원문에 있는지 확인한다 (세 단어 묶음이 75% 이상 일치)."""
+    q, t = _words(quote or ""), _words(text)
+    if len(q) < 4:
+        return False
+    grams = {tuple(t[i:i + 3]) for i in range(len(t) - 2)}
+    hits = [tuple(q[i:i + 3]) in grams for i in range(len(q) - 2)]
+    return sum(hits) / len(hits) >= need
+
+
+def _number(n, text: str) -> dict | None:
+    """수치는 근거 문장이 원문에 있고, 그 문장에 같은 숫자가 있을 때만 쓴다."""
+    if not isinstance(n, dict) or not quoted(n.get("quote", ""), text):
+        return None
+    digits = re.findall(r"\d+(?:\.\d+)?", str(n.get("value", "")).replace(",", ""))
+    in_quote = re.findall(r"\d+(?:\.\d+)?", n["quote"].replace(",", ""))
+    if not digits or not all(d in in_quote for d in digits):
+        return None
+    return {"value": _strip_marks(n["value"]), "label": _strip_marks(n.get("label"))}
+
+
+def write_topic(topic: dict, text: str) -> dict | None:
+    """원문 본문으로 카드 하나를 쓴다. 이전과 다른 점의 근거가 없으면 None."""
+    if len(text) < 600:
+        print("[제외] 원문 본문을 읽지 못함:", topic["product"])
+        return None
+    main = topic["srcs"][0]
+    r = _ask(WRITE_SYSTEM.format(), f"제품: {topic['product']}\n회사: {main['source']}\n제목: {main['title']}\n"
+             f"게시일: {main['published'][:10]}\n\n원문 본문:\n{text}")
+    if not r.get("usable"):
+        print("[제외] 달라진 점이 불분명:", topic["product"], "|", r.get("reason", ""))
+        return None
+    if not quoted(r.get("diff_quote", ""), text):
+        print("[제외] 근거 문장이 원문에 없음:", topic["product"], "|", r.get("diff_quote", "")[:120])
+        return None
+    need = ("cover_hook", "headline", "body", "before", "after")
+    if not all(str(r.get(k) or "").strip() for k in need):
+        print("[제외] 빈 항목 있음:", topic["product"])
+        return None
+    srcs = topic["srcs"]
+    steps = [_strip_marks(s) for s in (r.get("steps") or []) if str(s).strip()][:3]
+    card = {k: _strip_marks(r.get(k)) for k in (*need, "notable", "access", "question")}
+    yt = next((s["youtube_id"] for s in srcs if s.get("youtube_id")), "")
+    vids = list(dict.fromkeys([v for s in srcs for v in (s.get("videos") or [])]
+                              + [s["video_file_url"] for s in srcs if s.get("video_file_url")]))
+    return {**card, "ids": topic["ids"], "product": topic["product"], "category": topic["category"],
+            "tags": [topic["category"]], "steps": steps if len(steps) == 3 else [],
+            "number": _number(r.get("number"), text), "company_tag": str(r.get("company_tag") or ""),
             "source": main["source"].replace(" YouTube", ""),
-            "url": next((s["url"] for s in srcs if s["type"] == "blog"),
-                        next((s["page_url"] for s in srcs if s.get("page_url")), main["url"])),
-            "video_url": main["url"] if main["type"] == "youtube" else (
-                f"https://www.youtube.com/watch?v={main['youtube_id']}" if main["youtube_id"] else ""),
-            "youtube_id": main["youtube_id"],
-            "video_file_url": next((s["video_file_url"] for s in srcs if s.get("video_file_url")), ""),
-            "image": next((s["image"] for s in srcs if s["type"] == "blog" and s["image"]), main["image"]),
-            "published": main["published"],
-            **({"videos": [v for s in srcs for v in s.get("videos", [])]}
-               if any("videos" in s for s in srcs) else {}),
-        })
-    # 실제 데모 영상을 확인한 카드를 항상 앞에 둔다 (같은 묶음 안에서는 편집 순서 유지)
-    cards.sort(key=lambda c: 0 if c.get("videos") or c.get("video_file_url") else 1)
-    return {"cover_hook": _strip_marks(result.get("cover_hook", "")),
-            "caption_intro": _strip_marks(result.get("caption_intro", "")),
-            "question": _strip_marks(result.get("question", "")), "cards": cards}
+            "url": next((s["url"] for s in srcs if s["type"] == "blog"), main.get("page_url") or main["url"]),
+            "youtube_id": yt, "video_url": f"https://www.youtube.com/watch?v={yt}" if yt else "",
+            "image": next((s["image"] for s in srcs if s.get("image")), ""),
+            "videos": vids, "published": main["published"]}

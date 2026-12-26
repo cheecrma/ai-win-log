@@ -1,5 +1,6 @@
 """사용법
   python -m pipeline build        수집 → 선별 → 카드 이미지 → 사이트 데이터 갱신
+  python -m pipeline preview      게시하지 않고 preview 폴더에 카드, 릴스, 캡션만 만들어 봄
   python -m pipeline distribute   최신 회차를 텔레그램, 인스타에 게시 (중복 게시 방지)
   python -m pipeline refresh-ig   인스타 장기 토큰 갱신
   python -m pipeline rerender ID  이미 만든 회차(예: 20261217-am)의 카드를 다시 그리고 다시 게시 대기로 돌림
@@ -8,16 +9,14 @@
 import sys
 from datetime import datetime, timedelta
 
-from .common import KST, env
-
-from .collect import collect
-from .common import (CARDS_DIR, FEED_JSON, SEEN_JSON, STATE_JSON, current_slot, load_config, load_json,
-                     now_kst, post_id, save_json, slot_of)
-from .curate import curate
-from .instagram import (build_caption, comment_latest, comment_sources, find_posted, post_instagram, post_reel,
-                        refresh_token)
-from .media import prepare, probe_videos, scroll_fill
-from .render import render_post, render_reel
+from .collect import article_text, collect
+from .common import (CARDS_DIR, FEED_JSON, KST, ROOT, SEEN_JSON, STATE_JSON, current_slot, env, load_config,
+                     load_json, now_kst, post_id, save_json, slot_of)
+from .curate import rank_topics, write_topic
+from .instagram import (build_caption, build_comment, build_reel_caption, comment_latest, comment_sources,
+                        find_posted, post_instagram, post_reel, refresh_token)
+from .media import prepare_videos, probe_videos, scroll_fill
+from .render import render_post
 from .telegram import post_telegram
 
 
@@ -34,109 +33,89 @@ def rebuild(pid: str) -> None:
     build(at=_slot_time(pid), fresh=True)
 
 
-def build(at: datetime | None = None, fresh: bool = False) -> None:
+def choose(cfg: dict, topics: list[dict], pid: str) -> tuple[dict, list, bool, dict] | None:
+    """순서대로 원문을 읽고 써 보다가, 달라진 점이 분명하고 실제 시연 영상이 있는 첫 소식을 고른다.
+    그런 소식이 없으면 글은 좋은데 영상만 없던 소식을 원문 화면 영상으로 대신한다. (카드, 영상, 화면 녹화 여부, 소식)"""
+    backup = []
+    tries = [t for t in topics if not t.get("brief_only")][: cfg.get("topic_tries", 8)]
+    for n, t in enumerate(tries):
+        url = next((s["url"] for s in t["srcs"] if s["type"] == "blog"), t["srcs"][0].get("page_url", ""))
+        card = write_topic(t, article_text(url))
+        if not card:
+            continue
+        clips = prepare_videos(card, f"{pid}-{n}")
+        if clips:
+            return card, clips, False, t
+        backup.append((card, t, n))
+    for card, t, n in backup:
+        clip = scroll_fill(card, f"{pid}-{n}")
+        if clip:
+            return card, [clip], True, t
+    return None
+
+
+def make_briefs(topics: list[dict], main: dict, posts: list[dict], limit: int = 3) -> list[dict]:
+    """대표로 다루지 않은 소식 중 최근에 소개하지 않은 것을 한 줄씩."""
+    shown = {b["url"] for p in posts[:7] for b in p.get("briefs", [])}
+    out = []
+    for t in topics:
+        url = next((s["url"] for s in t["srcs"] if s["type"] == "blog"), t["srcs"][0]["url"])
+        if t is main or url in shown or not t.get("brief"):
+            continue
+        out.append({"product": t["product"], "brief": t["brief"], "source": t["srcs"][0]["source"].replace(" YouTube", ""),
+                    "url": url})
+    return out[:limit]
+
+
+def build(at: datetime | None = None, fresh: bool = False, preview: bool = False) -> None:
+    """preview=True면 preview/ 폴더에 그림과 캡션만 만들고, 기록과 게시 대기는 건드리지 않는다."""
     cfg = load_config()
     dt = at or current_slot()
-    print("[회차]", post_id(dt))
-    if load_json(STATE_JSON, {}).get(post_id(dt), {}).get("instagram"):
-        print("[건너뜀] 이번 회차는 이미 인스타에 게시됨:", post_id(dt))
+    pid = post_id(dt)
+    print("[회차]", pid, "(미리보기)" if preview else "")
+    if not preview and load_json(STATE_JSON, {}).get(pid, {}).get("instagram"):
+        print("[건너뜀] 이번 회차는 이미 인스타에 게시됨:", pid)
         return
+    feed = load_json(FEED_JSON, {"meta": {}, "posts": []})
+    posts = [p for p in feed["posts"] if p["id"] != pid]
     candidates = collect(cfg, ignore_seen=fresh)
     print(f"[후보] {len(candidates)}건")
     if not candidates:
         print("[결과] 새 글이 없어 이번 회차는 건너뜀")
         return
+    probe_videos(candidates)
+    topics = rank_topics(cfg, candidates, posts, dt)
+    picked = choose(cfg, topics, pid)
+    if not picked:
+        print("[결과] 달라진 점이 분명한 소식이 없어 이번 회차는 건너뜀")
+        return
+    card, clips, whole, topic = picked
+    print("[대표 소식]", card["product"], "|", card["category"], "|", card["url"], "| 원문 화면 녹화" if whole else "| 시연 영상")
 
-    # 최근 3일 안에 소개한 제품은 다시 고르지 않도록 알려준다
-    since = (dt - timedelta(days=3)).strftime("%Y-%m-%d")
-    recent = [c["product"] for p in load_json(FEED_JSON, {"posts": []})["posts"]
-              if p["date"] >= since for c in p["cards"]]
-    if cfg.get("video_only"):
-        probe_videos(candidates)
-    result = curate(cfg, candidates, recent)
-    print("[선별]", [("영상" if c.get("videos") or c.get("video_file_url") else "없음") + ":" + c["product"]
-                     for c in result["cards"]])
-    used_ids: set[str] = set()
-
-    def mark_seen() -> None:
-        # 실제로 쓴 글(과 영상, 화면 모두 못 구한 글)만 다시 보지 않도록 기록한다 (14일 보관).
-        # 안 쓴 글은 lookback_hours 동안 다음 회차 후보로 남는다.
-        seen = load_json(SEEN_JSON, {})
-        for i in used_ids:
-            seen[i] = dt.isoformat()
-        cutoff = (dt - timedelta(days=14)).isoformat()
-        save_json(SEEN_JSON, {k: v for k, v in seen.items() if v >= cutoff})
-
-    if not result["cards"]:
-        print("[결과] 이번 회차는 새 기능 발표 없음")
+    post = {"id": pid, "date": dt.strftime("%Y-%m-%d"), "slot": slot_of(dt), "category": card["category"],
+            "cover_hook": card["cover_hook"], "question": card["question"], "cards": [card],
+            "briefs": make_briefs(topics, topic, posts), "dt": dt}
+    out_dir = ROOT / "preview" if preview else CARDS_DIR
+    for old in out_dir.glob(f"{pid}-*"):
+        old.unlink()
+    post["images"] = render_post(post, cfg, out_dir, clips, whole)
+    del post["dt"]
+    if preview:
+        (out_dir / "caption.txt").write_text(
+            "[캐러셀]\n" + build_caption(post, cfg) + "\n\n[릴스]\n" + build_reel_caption(post, cfg, card)
+            + "\n\n[댓글]\n" + build_comment(post), encoding="utf-8")
+        print("[미리보기] preview 폴더에 저장, 게시하지 않음")
         return
 
-    pid = post_id(dt)
-    post = {"id": pid, "date": dt.strftime("%Y-%m-%d"), "slot": slot_of(dt),
-            "cover_hook": result.get("cover_hook", ""),
-            "caption_intro": result["caption_intro"], "question": result["question"],
-            "cards": result["cards"], "dt": dt}
-    if cfg.get("video_only"):
-        # 데모 영상을 확보한 카드만 중요도 순서대로 target_cards장까지 쓴다
-        kept, medias, missed = [], [], []
-        for c in post["cards"]:
-            if len(kept) >= cfg.get("target_cards", 7):
-                break
-            m = prepare(c, f"{pid}-{len(kept) + 1}", video_only=True)
-            if m["kind"] == "video":
-                kept.append(c)
-                medias.append(m)
-            else:
-                missed.append(c)
-        # 영상 카드가 min_cards장보다 적으면 공식 글 페이지 스크롤 영상으로 채운다
-        for c in missed:
-            if len(kept) >= cfg.get("min_cards", 5):
-                break
-            m = scroll_fill(c, f"{pid}-{len(kept) + 1}")
-            if m["kind"] == "video":
-                kept.append(c)
-                medias.append(m)
-            else:
-                used_ids.update(c.get("ids", []))  # 영상도 화면도 못 구한 글은 다시 시도하지 않는다
-        post["cards"] = kept
-        used_ids.update(i for c in kept for i in c.get("ids", []))
-        mark_seen()
-        if not kept:
-            print("[결과] 영상이 있는 발표가 없어 이번 회차는 건너뜀")
-            return
-    else:
-        medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
-        used_ids.update(i for c in post["cards"] for i in c.get("ids", []))
-        mark_seen()
-    print("[미디어]", [m["kind"] for m in medias])
-    for old in CARDS_DIR.glob(f"{pid}-*"):
-        old.unlink()
-    post["images"] = render_post(post, cfg, CARDS_DIR, medias)
-    # 릴스: 매 회차 하나씩 올린다. 고르는 순서는 실제 데모 영상(눈길을 끄는 것) > 화제인 소식 > 카드 순서
-    if cfg.get("reels", True):
-        vids = [i for i, m in enumerate(medias) if m["kind"] == "video"]
-        hot_ids = {c["id"] for c in candidates if c.get("hot")}
-
-        def reel_rank(i: int) -> tuple:
-            card = post["cards"][i]
-            return (1 if medias[i].get("fill") else 0,
-                    0 if hot_ids & set(card.get("ids", [])) else 1, i)
-
-        if vids:
-            i = min(vids, key=reel_rank)
-            reel = CARDS_DIR / f"{pid}-reel.mp4"
-            if render_reel(post, cfg, post["cards"][i], medias[i]["path"], reel):
-                post["reel"] = f"cards/{reel.name}"
-                post["reel_card"] = i
-                print("[릴스]", post["cards"][i]["product"])
-    del post["dt"]
-
-    feed = load_json(FEED_JSON, {"meta": {}, "posts": []})
+    # 대표로 쓴 글만 다시 보지 않도록 기록한다 (14일 보관)
+    seen = load_json(SEEN_JSON, {})
+    seen.update({i: dt.isoformat() for i in card["ids"]})
+    cutoff = (dt - timedelta(days=14)).isoformat()
+    save_json(SEEN_JSON, {k: v for k, v in seen.items() if v >= cutoff})
     feed["meta"] = {k: cfg.get(k, "") for k in ("brand", "tagline", "instagram_handle", "telegram_channel_url")}
-    feed["posts"] = [p for p in feed["posts"] if p["id"] != post["id"]]
-    feed["posts"].insert(0, post)
+    feed["posts"] = [post] + posts
     save_json(FEED_JSON, feed)
-    print(f"[결과] {post['id']} 카드 {len(post['cards'])}장 생성")
+    print(f"[결과] {pid} 슬라이드 {len(post['images'])}장 생성")
 
 
 def distribute() -> None:
@@ -152,6 +131,8 @@ def distribute() -> None:
         return
 
     for post in reversed(recent):
+        if not post["cards"][0].get("before"):
+            continue  # 예전 형식 회차는 다시 건드리지 않는다
         done = state.setdefault(post["id"], {})
         if not done.get("telegram"):
             done["telegram"] = post_telegram(post, cfg)
@@ -186,23 +167,38 @@ def rerender(pid: str) -> None:
     cfg = load_config()
     feed = load_json(FEED_JSON, {"posts": []})
     post = next((p for p in feed["posts"] if p["id"] == pid), None)
-    if not post:
-        print("해당 회차 없음:", pid)
+    if not post or not post["cards"][0].get("before"):
+        print("다시 그릴 수 없음 (회차가 없거나 예전 형식):", pid)
         return
-    y, m, d = (int(x) for x in post["date"].split("-"))
-    post["dt"] = datetime(y, m, d, 8 if post["slot"] == "아침" else 18, tzinfo=KST)
-    medias = [prepare(c, f"{pid}-{i}") for i, c in enumerate(post["cards"], 1)]
-    print("[미디어]", [m_["kind"] for m_ in medias])
+    card = post["cards"][0]
+    clips = prepare_videos(card, pid)
+    whole = not clips
+    if whole:
+        clip = scroll_fill(card, pid)
+        clips = [clip] if clip else []
+    if not clips:
+        print("[중단] 영상을 다시 받지 못해 기존 카드를 그대로 둠:", pid)
+        return
+    post["dt"] = _slot_time(pid)
     for old in CARDS_DIR.glob(f"{pid}-*"):
         old.unlink()
-    post["images"] = render_post(post, cfg, CARDS_DIR, medias)
+    post["images"] = render_post(post, cfg, CARDS_DIR, clips, whole)
     del post["dt"]
-    feed["posts"] = [post] + [p for p in feed["posts"] if p["id"] != pid]
     save_json(FEED_JSON, feed)
     state = load_json(STATE_JSON, {})
     state.pop(pid, None)
     save_json(STATE_JSON, state)
     print(f"[다시 그림] {pid} {post['images']}")
+
+
+def test_collect() -> None:
+    """수집과 순위만 확인한다. 게시하지 않는다."""
+    cfg = load_config()
+    found = collect(cfg)
+    probe_videos(found)
+    for c in found:
+        print("[후보]", c["source"], "|", c["title"][:60], "| 영상" if c.get("videos") else "")
+    rank_topics(cfg, found, load_json(FEED_JSON, {"posts": []})["posts"], current_slot())
 
 
 if __name__ == "__main__":
@@ -214,4 +210,4 @@ if __name__ == "__main__":
     elif cmd == "comment":
         comment_latest(sys.argv[2])
     else:
-        {"build": build, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()
+        {"build": build, "preview": lambda: build(preview=True), "test-collect": test_collect, "distribute": distribute, "refresh-ig": refresh_token}[cmd]()

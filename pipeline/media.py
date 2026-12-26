@@ -1,6 +1,5 @@
-"""본문 상단에 넣을 공식 미디어 준비.
-순서: 공식 페이지의 데모 영상(mp4, webm, m3u8) 5~8초 → 공식 대표 이미지(og:image) → 공식 페이지 화면 캡처.
-각 사 공식 발표 페이지의 자료만 쓰고, YouTube 영상은 내려받지 않는다(링크로만 안내)."""
+"""시연 영상 준비. 각 사 공식 발표 페이지의 자료만 쓰고, YouTube 영상은 내려받지 않는다(링크로만 안내).
+순서: 공식 페이지의 데모 영상(mp4, webm, m3u8) → 공식 글 화면 스크롤 → 대표 이미지 확대."""
 import json
 import re
 import subprocess
@@ -16,7 +15,8 @@ VIDEO_URL_RE = re.compile(r"\.(mp4|webm|m3u8)(\?|$)", re.I)
 # YouTube, Vimeo 영상은 약관상 내려받지 않는다
 BLOCKED_HOSTS = ("youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "vimeo.com", "vimeocdn.com")
 TMP = Path(tempfile.gettempdir()) / "ai-trend-media"
-CLIP_SECONDS = 7
+CLIP_SECONDS = 9          # 글 화면 스크롤, 이미지 확대 영상 길이
+MASTER_SECONDS = 45
 
 
 def _download(url: str, dest: Path, max_mb: int = 60) -> bool:
@@ -35,16 +35,15 @@ def _download(url: str, dest: Path, max_mb: int = 60) -> bool:
         return False
 
 
-def _trim_clip(src, dest: Path) -> bool:
-    """앞 1초를 건너뛰고 7초만, 소리 없이 자른다. src는 파일 경로나 영상 주소(스트리밍 포함)."""
+def _master(src, dest: Path) -> bool:
+    """데모 영상 앞부분 45초를 가로 1920까지 살려 저장한다. 쓸 구간은 footage.best_window가 고른다."""
     cmd = ["ffmpeg", "-y", "-loglevel", "error"]
     if isinstance(src, str) and src.startswith("http"):
         cmd += ["-user_agent", BROWSER_UA]
-    cmd += ["-ss", "1", "-i", str(src), "-t", str(CLIP_SECONDS),
-            "-an", "-vf", "scale=1280:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-            "-pix_fmt", "yuv420p", str(dest)]
+    cmd += ["-i", str(src), "-t", str(MASTER_SECONDS), "-an", "-vf", "scale='min(1920,iw)':-2,fps=30",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(dest)]
     try:
-        ok = subprocess.run(cmd, timeout=180).returncode == 0
+        ok = subprocess.run(cmd, timeout=240).returncode == 0
     except subprocess.TimeoutExpired:
         return False
     return ok and dest.exists() and dest.stat().st_size > 10_000
@@ -189,68 +188,40 @@ def probe_videos(candidates: list[dict], workers: int = 4, budget: int = 420) ->
 BLOCK_TITLES = ("just a moment", "attention required", "access denied", "verify you are human")
 
 
-def _screenshot(url: str, dest: Path, element: bool = True) -> bool:
-    """공식 페이지 캡처. element=True면 본문 속 가장 큰 그림(사진, 도표)만 잘라서 찍는다."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return False
-    try:
-        with sync_playwright() as p:
-            b = p.chromium.launch()
-            pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1, user_agent=BROWSER_UA)
-            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
-            pg.wait_for_timeout(2500)
-            if any(t in (pg.title() or "").lower() for t in BLOCK_TITLES):
-                print("[캡처 차단]", url)
-                b.close()
-                return False
-            for _ in range(4):  # 늦게 뜨는 그림까지 불러온다
-                pg.mouse.wheel(0, 900)
-                pg.wait_for_timeout(700)
-            pg.evaluate("window.scrollTo(0, 0)")
-            pg.wait_for_timeout(500)
-            ok = False
-            if element:
-                h = pg.evaluate_handle("""() => {
-                    const bad = el => el.closest('header, nav, footer, aside, [role=banner], [role=navigation]');
-                    const skip = /logo|avatar|icon|author|profile/i;
-                    const els = [...document.querySelectorAll('main img, article img, main picture, article picture, main figure, article figure, img')];
-                    let best = null, bestArea = 0;
-                    for (const el of els) {
-                        if (bad(el)) continue;
-                        const r = el.getBoundingClientRect();
-                        const alt = (el.getAttribute('alt') || '') + ' ' + (el.className || '');
-                        if (r.width < 480 || r.height < 260 || skip.test(alt)) continue;
-                        const area = r.width * Math.min(r.height, 1200);
-                        if (area > bestArea) { best = el; bestArea = area; }
-                    }
-                    return best;
-                }""")
-                el = h.as_element()
-                if el:
-                    el.scroll_into_view_if_needed()
-                    pg.wait_for_timeout(800)
-                    el.screenshot(path=str(dest))
-                    ok = True
-            if not ok and not element:
-                pg.mouse.wheel(0, 500)  # 상단 메뉴를 피해 본문이 보이게
-                pg.wait_for_timeout(800)
-                pg.screenshot(path=str(dest))
-                ok = True
-            b.close()
-        return ok and dest.exists() and dest.stat().st_size > 10_000
-    except Exception as e:  # 캡처 실패는 치명적이지 않음
-        print("[캡처 실패]", url, e)
-        return False
-
-
-HIDE_FIXED_JS = """() => {
-    for (const el of document.querySelectorAll('body *')) {
+# 쿠키 안내: 거부 버튼이 있으면 누르고, 남은 팝업은 숨긴다. 팝업이 shadow DOM이나 늦게 뜨는 요소여도 찾는다.
+CONSENT_JS = """() => {
+    const word = /cookie|consent|쿠키|개인정보 처리/i;
+    const no = /^(no,? thanks|reject( all)?( cookies)?|decline( all)?|refuse( all)?|(use )?(only )?necessary( cookies)?( only)?|모두 거부|거부|필수만.*)$/i;
+    const all = [];
+    const walk = root => { for (const el of root.querySelectorAll('*')) { all.push(el); if (el.shadowRoot) walk(el.shadowRoot); } };
+    walk(document);
+    const text = el => (el.innerText || el.textContent || '').trim();
+    const popup = el => {            // 화면에 떠 있는 상자인지: 자신이나 바깥 요소가 고정 위치
+        for (let e = el; e; e = e.parentElement || (e.getRootNode() && e.getRootNode().host)) {
+            const p = getComputedStyle(e).position;
+            if (p === 'fixed' || p === 'sticky' || e.tagName === 'DIALOG' || e.getAttribute('role') === 'dialog') return e;
+        }
+        return null;
+    };
+    let clicked = false;
+    for (const el of all) {
+        if (clicked || !(el.matches('button, a, [role=button]')) || !no.test(text(el))) continue;
+        const box = popup(el);
+        if (box && word.test(text(box) || text(el.getRootNode()))) { el.click(); clicked = true; }
+    }
+    let hidden = 0;
+    for (const el of all) {
         const p = getComputedStyle(el).position;
-        if (p === 'fixed' || p === 'sticky') el.style.setProperty('display', 'none', 'important');
+        const id = (el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '');
+        const named = /cookie|consent|onetrust|didomi|axeptio|cybot/i.test(id) && !['HTML', 'BODY', 'MAIN', 'ARTICLE'].includes(el.tagName)
+                      && !el.querySelector('main, article, h1');
+        const frame = el.tagName === 'IFRAME' && word.test((el.src || '') + (el.title || ''));
+        if (p === 'fixed' || p === 'sticky' || named || frame || el.tagName === 'DIALOG') {
+            el.style.setProperty('display', 'none', 'important'); hidden++;
+        }
     }
     for (const el of [document.documentElement, document.body]) el.style.setProperty('overflow', 'auto', 'important');
+    return hidden;
 }"""
 START_JS = """() => {
     const h = document.querySelector('article h1, main h1, h1');
@@ -269,7 +240,7 @@ SCROLL_JS = """(dist) => new Promise(done => {
 
 
 def page_scroll_clip(url: str, dest: Path) -> bool:
-    """데모 영상이 없을 때: 공식 글 페이지를 위에서 아래로 천천히 내리는 화면을 7초 영상으로 녹화한다."""
+    """데모 영상이 없을 때: 공식 글 페이지를 위에서 아래로 천천히 내리는 화면을 짧은 영상으로 녹화한다."""
     if not url or _blocked(url):
         return False
     try:
@@ -293,7 +264,10 @@ def page_scroll_clip(url: str, dest: Path) -> bool:
                 ctx.close()
                 b.close()
                 return False
-            pg.evaluate(HIDE_FIXED_JS)  # 쿠키 배너, 고정 메뉴처럼 화면을 가리는 요소 숨김
+            for _ in range(3):  # 늦게 뜨는 팝업까지 세 번에 걸쳐 치운다
+                pg.evaluate(CONSENT_JS)
+                pg.wait_for_timeout(900)
+            pg.evaluate(f"() => {{ const f = {CONSENT_JS}; setInterval(f, 250); }}")  # 녹화 중에 떠도 바로 숨김
             top = pg.evaluate(START_JS)
             pg.evaluate(f"window.scrollTo(0, {top})")
             pg.wait_for_timeout(1200)
@@ -319,7 +293,7 @@ def page_scroll_clip(url: str, dest: Path) -> bool:
 
 
 def image_motion_clip(img: Path, dest: Path) -> bool:
-    """대표 이미지를 천천히 확대하는 7초 영상으로 만든다."""
+    """대표 이미지를 천천히 확대하는 짧은 영상으로 만든다."""
     frames = CLIP_SECONDS * 30
     vf = ("scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
           f"zoompan=z='min(zoom+0.0007,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30")
@@ -332,13 +306,13 @@ def image_motion_clip(img: Path, dest: Path) -> bool:
     return ok and dest.exists() and _video_ok(dest)
 
 
-def scroll_fill(card: dict, key: str) -> dict:
-    """영상 카드가 모자랄 때 채우는 용도: 공식 글 페이지 스크롤 영상, 그게 막히면 대표 이미지 확대 영상."""
+def scroll_fill(card: dict, key: str) -> Path | None:
+    """오늘 쓸 만한 시연 영상이 하나도 없을 때만: 공식 글 페이지 스크롤 영상, 그게 막히면 대표 이미지 확대 영상."""
     TMP.mkdir(parents=True, exist_ok=True)
     clip = TMP / f"{key}-scroll.mp4"
     if page_scroll_clip(card.get("url", ""), clip):
         print("[스크롤 영상]", key, card.get("url", "")[:120])
-        return {"kind": "video", "path": clip, "fill": True}
+        return clip
     # 사이트가 자동 브라우저를 막거나 유튜브 영상만 있는 발표: 공식 대표 이미지나 영상 썸네일을 천천히 확대
     urls = []
     if card.get("youtube_id"):
@@ -348,69 +322,29 @@ def scroll_fill(card: dict, key: str) -> dict:
         urls.append(card["image"])
     for i, u in enumerate(urls):
         src = TMP / f"{key}-still{i}"
-        if _download(u, src, 20) and _fresh(key, src):
+        if _download(u, src, 20):
             motion = TMP / f"{key}-motion.mp4"
             if image_motion_clip(src, motion):
                 print("[이미지 영상]", key, u[:120])
-                return {"kind": "video", "path": motion, "fill": True}
-    return {"kind": "none", "path": None}
+                return motion
+    return None
 
 
-_USED: dict[str, set] = {}
-
-
-def _digest(path: Path) -> str:
-    import hashlib
-    return hashlib.sha1(path.read_bytes()).hexdigest()
-
-
-def _fresh(key: str, path: Path) -> bool:
-    """같은 게시물 안에서 이미 쓴 그림이면 False (서로 다른 카드에 같은 썸네일 방지)."""
-    pid = key.rsplit("-", 1)[0]
-    used = _USED.setdefault(pid, set())
-    dg = _digest(path)
-    if dg in used:
-        return False
-    used.add(dg)
-    return True
-
-
-def prepare(card: dict, key: str, video_only: bool = False) -> dict:
-    """카드에 쓸 미디어를 준비해 {'kind': 'video'|'image'|'none', 'path': 로컬 경로}로 돌려준다."""
+def prepare_videos(card: dict, key: str, limit: int = 2) -> list[Path]:
+    """소식에 쓸 실제 시연 영상을 최대 limit개 받는다. 없으면 빈 목록."""
     TMP.mkdir(parents=True, exist_ok=True)
-    candidates = [card["video_file_url"]] if card.get("video_file_url") else []
-    if card.get("videos") is not None:  # 선별 전에 미리 확인한 영상
-        candidates += [u for u in card["videos"] if u not in candidates]
-    elif card.get("url"):
-        candidates += [u for u in find_page_videos(card["url"]) if u not in candidates]
-    for n, vurl in enumerate(candidates):
-        used_v = _USED.setdefault(key.rsplit("-", 1)[0] + "#video", set())
-        if _blocked(vurl) or vurl in used_v:
-            continue
-        clip = TMP / f"{key}-clip{n}.mp4"
-        if _trim_clip(vurl, clip) and _video_ok(clip):
-            used_v.add(vurl)
+    urls = list(card.get("videos") or [])
+    if not urls and card.get("url"):
+        urls = find_page_videos(card["url"])
+    out: list[Path] = []
+    for n, vurl in enumerate(urls[:6]):
+        if len(out) >= limit:
+            break
+        clip = TMP / f"{key}-master{n}.mp4"
+        if not _blocked(vurl) and _master(vurl, clip) and _video_ok(clip):
             print("[영상]", key, vurl[:120])
-            return {"kind": "video", "path": clip}
-    if video_only:
-        print("[영상 없음, 제외]", card.get("product", ""), card.get("url", ""))
-        return {"kind": "none", "path": None}
-    # 영상이 없으면: 본문 속 그림 캡처 → 대표 이미지(og:image) → 본문 화면 캡처
-    if card.get("url"):
-        shot = TMP / f"{key}-el.png"
-        if _screenshot(card["url"], shot, element=True) and _fresh(key, shot):
-            print("[본문 그림 캡처]", key)
-            return {"kind": "image", "path": shot}
-    if card.get("image"):
-        img = TMP / f"{key}-img"
-        if _download(card["image"], img, max_mb=15) and _fresh(key, img):
-            return {"kind": "image", "path": img}
-    if card.get("url"):
-        shot = TMP / f"{key}-page.png"
-        if _screenshot(card["url"], shot, element=False) and _fresh(key, shot):
-            print("[화면 캡처]", key)
-            return {"kind": "image", "path": shot}
-    return {"kind": "none", "path": None}
+            out.append(clip)
+    return out
 
 
 if __name__ == "__main__":  # 영상 확인용: python -m pipeline.media URL
