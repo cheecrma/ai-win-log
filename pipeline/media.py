@@ -295,8 +295,8 @@ def page_scroll_clip(url: str, dest: Path) -> bool:
 def image_motion_clip(img: Path, dest: Path) -> bool:
     """대표 이미지를 천천히 확대하는 짧은 영상으로 만든다."""
     frames = CLIP_SECONDS * 30
-    vf = ("scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-          f"zoompan=z='min(zoom+0.0007,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30")
+    vf = ("scale=3840:2160:flags=bicubic,"
+          f"zoompan=z='min(zoom+0.0007,1.15)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps=30")
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(img), "-vf", vf, "-frames:v", str(frames),
            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", str(dest)]
     try:
@@ -306,27 +306,76 @@ def image_motion_clip(img: Path, dest: Path) -> bool:
     return ok and dest.exists() and _video_ok(dest)
 
 
+def page_images(url: str) -> list[str]:
+    """공식 글 본문에 실린 큰 그림 주소 (로고, 작은 그림, 머리말 제외)."""
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_page(viewport={"width": 1440, "height": 900}, user_agent=BROWSER_UA)
+            pg.goto(url, wait_until="domcontentloaded", timeout=45_000)
+            for _ in range(6):  # 스크롤해야 불러오는 그림까지
+                pg.mouse.wheel(0, 900)
+                pg.wait_for_timeout(500)
+            out = pg.evaluate("""() => [...document.querySelectorAll('article img, main img')].filter(el =>
+                el.naturalWidth >= 800 && el.naturalHeight >= 400 && !el.closest('header, nav, footer, aside')
+                && !/logo|avatar|icon|author|profile/i.test((el.alt || '') + ' ' + el.className))
+                .map(el => el.currentSrc || el.src)""")
+            b.close()
+        return [u for u in dict.fromkeys(out) if u.startswith("http")]
+    except Exception as e:  # 그림을 못 찾아도 다음 방법으로 넘어간다
+        print("[그림 탐색 실패]", url, e)
+        return []
+
+
+def image_story(card: dict, key: str, limit: int = 3) -> Path | None:
+    """원문 속 공식 그림을 차례로 크게 보여주는 영상. 비율이 다른 그림은 잘리지 않게 흐린 배경 위에 놓는다."""
+    from PIL import Image, ImageFilter, ImageOps
+    urls = [u for u in [*page_images(card.get("url", "")), card.get("image", "")] if u]
+    parts, seen = [], set()
+    for i, u in enumerate(dict.fromkeys(urls)):
+        src = TMP / f"{key}-pic{i}"
+        if len(parts) >= limit or not _download(u, src, 20):
+            continue
+        try:
+            im = Image.open(src).convert("RGB")
+        except OSError:  # SVG처럼 열 수 없는 그림
+            continue
+        look = tuple(ImageOps.fit(im, (8, 8)).convert("L").quantize(8).getdata())
+        if im.width < 800 or im.height < 400 or look in seen:
+            continue
+        seen.add(look)
+        if abs(im.width / im.height - 16 / 9) < 0.25:
+            page = ImageOps.fit(im, (1920, 1080), Image.LANCZOS)
+        else:
+            page = ImageOps.fit(im, (320, 180)).filter(ImageFilter.GaussianBlur(10)).resize((1920, 1080), Image.BICUBIC)
+            pic = ImageOps.contain(im, (1920, 1080), Image.LANCZOS)
+            page.paste(pic, ((1920 - pic.width) // 2, (1080 - pic.height) // 2))
+        png, clip = TMP / f"{key}-pic{i}.png", TMP / f"{key}-pic{i}.mp4"
+        page.save(png)
+        if image_motion_clip(png, clip):
+            parts.append(clip)
+    if not parts:
+        return None
+    each = 5 if len(parts) > 1 else CLIP_SECONDS
+    names, out = TMP / f"{key}-story.txt", TMP / f"{key}-story.mp4"
+    names.write_text("".join(f"file '{p}'\noutpoint {each}\n" for p in parts))
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(names), "-an",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out)]
+    return out if subprocess.run(cmd).returncode == 0 and _video_ok(out) else None
+
+
 def scroll_fill(card: dict, key: str) -> Path | None:
-    """오늘 쓸 만한 시연 영상이 하나도 없을 때만: 공식 글 페이지 스크롤 영상, 그게 막히면 대표 이미지 확대 영상."""
+    """오늘 쓸 만한 시연 영상이 하나도 없을 때만: 원문 속 공식 그림, 그것도 없으면 공식 글 화면 스크롤."""
     TMP.mkdir(parents=True, exist_ok=True)
+    story = image_story(card, key)
+    if story:
+        print("[공식 그림 영상]", key, card.get("url", "")[:120])
+        return story
     clip = TMP / f"{key}-scroll.mp4"
     if page_scroll_clip(card.get("url", ""), clip):
         print("[스크롤 영상]", key, card.get("url", "")[:120])
         return clip
-    # 사이트가 자동 브라우저를 막거나 유튜브 영상만 있는 발표: 공식 대표 이미지나 영상 썸네일을 천천히 확대
-    urls = []
-    if card.get("youtube_id"):
-        urls += [f"https://i.ytimg.com/vi/{card['youtube_id']}/maxresdefault.jpg",
-                 f"https://i.ytimg.com/vi/{card['youtube_id']}/hqdefault.jpg"]
-    if card.get("image"):
-        urls.append(card["image"])
-    for i, u in enumerate(urls):
-        src = TMP / f"{key}-still{i}"
-        if _download(u, src, 20):
-            motion = TMP / f"{key}-motion.mp4"
-            if image_motion_clip(src, motion):
-                print("[이미지 영상]", key, u[:120])
-                return motion
     return None
 
 
