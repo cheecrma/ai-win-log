@@ -7,6 +7,81 @@
   },
   "posts": [
     {
+      "id": "20261227-am",
+      "date": "2026-12-27",
+      "slot": "아침",
+      "category": "에이전트",
+      "cover_hook": "AI가 행동하기 전에 보안 검사를 해요",
+      "question": "AI가 알아서 일해도 믿고 맡길 수 있나요?",
+      "cards": [
+        {
+          "cover_hook": "AI가 행동하기 전에 보안 검사를 해요",
+          "headline": "AI 행동 실시간 보안 감독",
+          "body": "실행 전에 AI의 행동을 먼저 검사해요. 위험한 행동은 멈추게 설계했고 나머지는 통과시켜요.",
+          "before": "규칙만 쓰면 열린 작업에 약하고, AI 감시만 쓰면 속을 수 있었어요.",
+          "after": "코드가 대부분 판단하고, 필요할 때만 AI를 불러 확인해요.",
+          "notable": "구글 내부 작업의 99%가량은 멈춤 없이 통과했어요. 모든 공격을 막진 못해요.",
+          "access": "안티그래비티 Auto 모드와 제미나이 앱에 일부 적용 중이에요.",
+          "question": "AI가 알아서 일해도 믿고 맡길 수 있나요?",
+          "ids": [
+            "f3e7113f70edab9f"
+          ],
+          "product": "DeepMind 보안 감독 에이전트",
+          "category": "에이전트",
+          "tags": [
+            "에이전트"
+          ],
+          "steps": [
+            "AI가 실행하려는 명령이나 파일 접근을 먼저 살펴봐요.",
+            "대부분은 코드 규칙과 보안 도구로 판단하고 애매할 때만 AI를 써요.",
+            "일상 작업은 그냥 통과하고, 위험한 행동은 멈춰 승인을 받게 설계했어요."
+          ],
+          "number": {
+            "value": "4배",
+            "label": "AI 감시만 쓸 때보다 공격이 덜 통한 시험 결과"
+          },
+          "company_tag": "#GoogleDeepMind",
+          "source": "Google DeepMind",
+          "url": "https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+          "youtube_id": "",
+          "video_url": "",
+          "image": "",
+          "videos": [],
+          "published": "2026-12-22T14:02:46+00:00"
+        }
+      ],
+      "briefs": [
+        {
+          "product": "Anthropic AI 자기개선 속도제한",
+          "brief": "신형 AI를 14일간 연구에서 막아봤어요",
+          "source": "Anthropic",
+          "url": "https://www.anthropic.com/news/piloting-a-speed-limit"
+        },
+        {
+          "product": "GitHub 데이터 분석 에이전트",
+          "brief": "스스로 배우는 데이터 분석 AI가 나왔어요",
+          "source": "GitHub",
+          "url": "https://blog.github.com/ai-and-ml/github-copilot/qubot-season-two-how-githubs-in-house-analytics-agent-learned-to-dream/"
+        },
+        {
+          "product": "Nemotron Cascade-3 Studio",
+          "brief": "엔비디아 네모트론 데모를 써볼 수 있어요",
+          "source": "NVIDIA",
+          "url": "https://huggingface.co/spaces/nvidia/Nemotron-Labs-Cascade-3-30B-A3B"
+        }
+      ],
+      "reel": "cards/20261227-am-reel.mp4",
+      "reel_card": 0,
+      "images": [
+        "cards/20261227-am-0.mp4",
+        "cards/20261227-am-1.mp4",
+        "cards/20261227-am-2.jpg",
+        "cards/20261227-am-3.jpg",
+        "cards/20261227-am-5.jpg",
+        "cards/20261227-am-6.jpg"
+      ]
+    },
+    {
       "id": "20261226-am",
       "date": "2026-12-26",
       "slot": "아침",
