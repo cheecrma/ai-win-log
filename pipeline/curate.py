@@ -208,8 +208,8 @@ def _number(n, text: str) -> dict | None:
 
 def write_topic(topic: dict, text: str) -> dict | None:
     """원문 본문으로 카드 하나를 쓴다. 이전과 다른 점의 근거가 없으면 None."""
-    if len(text) < 600:
-        print("[제외] 원문 본문을 읽지 못함:", topic["product"])
+    if len(text) < 300:
+        print("[제외] 근거로 쓸 공식 글이 너무 짧음:", topic["product"], f"({len(text)}자)")
         return None
     main = topic["srcs"][0]
     r = _ask(WRITE_SYSTEM.format(), f"제품: {topic['product']}\n회사: {main['source']}\n제목: {main['title']}\n"
