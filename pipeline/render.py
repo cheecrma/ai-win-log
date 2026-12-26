@@ -308,32 +308,33 @@ def render_steps(cfg, card, back):
     return img
 
 
-def render_point(cfg, card, back):
-    """수치가 있으면 숫자를 가장 크게, 없으면 눈여겨볼 점을 크게."""
+def render_point(cfg, card, back, top=260):
+    """수치가 있으면 숫자를 가장 크게, 없으면 눈여겨볼 점을 크게. 글이 길어 아래 상자에 닿으면 숫자를 줄여 다시 그린다."""
     img, d = page(cfg, card["product"], back)
     n = card.get("number")
+    floor = H - PAD
+    if card.get("access"):
+        f, lines = fit(d, card["access"], "Bold", (44, 40, 36), W - PAD * 2 - 96, 2)
+        floor = H - PAD - 120 - int(f.size * 1.35) * len(lines)
+        d.rounded_rectangle((PAD, floor, W - PAD, H - PAD), radius=32, fill=PANEL)
+        d.text((PAD + 48, floor + 34), "지금 볼 수 있는 곳", font=F("Bold", 30), fill=GRAY)
+        put(d, PAD + 48, floor + 82, lines, f, WHITE, 1.35)
+    y = 180
     if n:
         d.text((PAD, 180), "숫자로 보면", font=F("Bold", 40), fill=ACCENT)
-        f, lines = fit(d, n["value"], "Black", (260, 220, 180, 150, 120, 96), W - PAD * 2, 1)
+        f, lines = fit(d, n["value"], "Black", range(top, 90, -20), W - PAD * 2, 1)
         d.text((PAD - 6, 250), lines[0], font=f, fill=ACCENT)
         fl, ll = fit(d, n["label"], "Bold", (54, 48, 44), W - PAD * 2, 2)
-        y = put(d, PAD, 250 + int(f.size * 1.25), ll, fl, WHITE, 1.35) + 70
+        y = put(d, PAD, 250 + int(f.size * 1.25), ll, fl, WHITE, 1.35) + 50
         d.rectangle((PAD, y, W - PAD, y + 2), fill=(80, 80, 88))
-        y += 60
-    else:
-        y = 180
+        y += 50
     if card.get("notable"):
         d.text((PAD, y), "눈여겨볼 점", font=F("Bold", 40), fill=ACCENT)
         f, lines = fit(d, card["notable"], "SemiBold" if n else "ExtraBold",
                        (48, 44, 40) if n else (76, 68, 60, 54), W - PAD * 2, 4 if n else 6)
         y = put(d, PAD, y + 72, lines, f, WHITE, 1.4)
-    if card.get("access"):
-        f, lines = fit(d, card["access"], "Bold", (44, 40, 36), W - PAD * 2 - 96, 2)
-        h = 120 + int(f.size * 1.35) * len(lines)
-        y0 = H - PAD - h
-        d.rounded_rectangle((PAD, y0, W - PAD, H - PAD), radius=32, fill=PANEL)
-        d.text((PAD + 48, y0 + 34), "지금 볼 수 있는 곳", font=F("Bold", 30), fill=GRAY)
-        put(d, PAD + 48, y0 + 82, lines, f, WHITE, 1.35)
+        if n and y > floor - 50 and top > 110:
+            return render_point(cfg, card, back, top - 20)
     return img
 
 
