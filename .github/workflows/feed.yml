@@ -9,6 +9,10 @@ on:
     - cron: "10 23 * * *"     # 오전 회차 예비 08:10 KST
   workflow_dispatch:          # Actions 탭에서 수동 실행
     inputs:
+      preview:
+        description: "미리보기는 yes (카드, 릴스, 캡션만 만들어 Artifacts에 올리고 게시하지 않음)"
+        required: false
+        default: ""
       test_collect:
         description: "수집 시험만 하려면 yes (게시하지 않음)"
         required: false
@@ -61,13 +65,23 @@ jobs:
           RERENDER: ${{ inputs.rerender }}
           COMMENT: ${{ inputs.comment }}
           TEST_COLLECT: ${{ inputs.test_collect }}
+          PREVIEW: ${{ inputs.preview }}
         run: |
-          if [ -n "$TEST_COLLECT" ]; then python -c "from pipeline.collect import collect; from pipeline.common import load_config; from pipeline.media import probe_videos; from pipeline.curate import curate; cfg = load_config(); c = collect(cfg); probe_videos(c); [print('[후보]', x['source'], '|', x['title'][:60], '| 영상' if x.get('videos') else '') for x in c]; r = curate(cfg, c, []); [print('[선별]', '영상' if k.get('videos') else '없음', k['product']) for k in r['cards']]"
+          if [ -n "$PREVIEW" ]; then python -m pipeline preview
+          elif [ -n "$TEST_COLLECT" ]; then python -m pipeline test-collect
           elif [ -n "$COMMENT" ]; then echo "댓글만 달기, 카드 생성 건너뜀"
           elif [ -n "$REBUILD" ]; then python -m pipeline rebuild "$REBUILD"
           elif [ -n "$RERENDER" ]; then python -m pipeline rerender "$RERENDER"
           else python -m pipeline build; fi
+      - name: 미리보기 결과 올리기
+        if: ${{ inputs.preview }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: preview
+          if-no-files-found: warn
       - name: 결과 커밋
+        if: ${{ !inputs.preview && !inputs.test_collect }}
         run: |
           git config user.name "ai-trend-bot"
           git config user.email "ai-trend-bot@users.noreply.github.com"
@@ -75,11 +89,13 @@ jobs:
           git diff --cached --quiet || git commit -m "feed: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')"
           git push
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ !inputs.preview && !inputs.test_collect }}
         with:
           path: docs
 
   deploy:
     needs: build
+    if: ${{ !inputs.preview && !inputs.test_collect }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -107,10 +123,8 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           COMMENT: ${{ inputs.comment }}
-          TEST_COLLECT: ${{ inputs.test_collect }}
         run: |
-          if [ -n "$TEST_COLLECT" ]; then echo "수집 시험, 게시 건너뜀"
-          elif [ -n "$COMMENT" ]; then python -m pipeline comment "$COMMENT"; else python -m pipeline distribute; fi
+          if [ -n "$COMMENT" ]; then python -m pipeline comment "$COMMENT"; else python -m pipeline distribute; fi
       - name: 게시 상태 커밋
         run: |
           git config user.name "ai-trend-bot"
