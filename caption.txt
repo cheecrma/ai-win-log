@@ -1,0 +1,51 @@
+[캐러셀]
+AI가 행동하기 전에 먼저 검사해요 (12.26)
+
+알아서 일하는 AI의 행동을 실행 전에 검사해요. 규칙은 코드로, 애매할 때만 AI가 판단해요.
+
+전에는: 시키는 말과 결과만 확인하거나 AI 감시자 하나에 맡겼어요
+이제는: 실제 행동을 단계마다 보고, 위험한 건 멈추거나 승인을 받아요
+숫자로 보면: 4배 적게, AI 감시만 쓸 때보다 공격이 통한 횟수 (시험 결과)
+
+공격을 다 막진 못해요. 내부 작업의 약 99%는 끊김 없이 지나갔어요
+지금 볼 수 있는 곳: 구글 Antigravity Auto 모드와 Gemini 앱 코드 실행에 단계적 적용 중
+
+이번 주 다른 소식
+- 삼성 비스포크 AI: 가전이 알아서 일을 해결해요
+- ElevenLabs Scribe: 두 언어를 섞어 말해도 받아써요
+- GitHub 데이터 분석 에이전트: 스스로 배우는 분석 에이전트예요
+
+💬 AI가 대신 일하면 어디까지 맡기고 싶어요
+
+궁금해할 친구에게 보내주세요. 매일 아침 새 AI 하나, @ai.winlog
+출처: Google DeepMind 공식 발표, 원문 링크는 댓글에
+
+#GoogleDeepMind #AI에이전트 #AI뉴스 #생성형AI #인공지능
+
+[릴스]
+AI가 행동하기 전에 먼저 검사해요 🎬
+
+전에는: 시키는 말과 결과만 확인하거나 AI 감시자 하나에 맡겼어요
+이제는: 실제 행동을 단계마다 보고, 위험한 건 멈추거나 승인을 받아요
+숫자로 보면: 4배 적게, AI 감시만 쓸 때보다 공격이 통한 횟수 (시험 결과)
+
+공격을 다 막진 못해요. 내부 작업의 약 99%는 끊김 없이 지나갔어요
+지금 볼 수 있는 곳: 구글 Antigravity Auto 모드와 Gemini 앱 코드 실행에 단계적 적용 중
+
+💬 AI가 대신 일하면 어디까지 맡기고 싶어요
+
+어떻게 되는 건지는 프로필의 오늘 게시물에 풀어뒀어요. @ai.winlog
+출처: Google DeepMind 공식 발표, 원문 링크는 댓글에
+
+#GoogleDeepMind #AI에이전트 #AI뉴스 #생성형AI #인공지능
+
+[댓글]
+📎 오늘 소개한 내용 원문
+1. DeepMind 보안 감독 에이전트 (Google DeepMind 공식 발표)
+deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents
+2. 삼성 비스포크 AI (삼성전자 뉴스룸 공식 발표)
+news.samsung.com/kr/%ec%98%81%ec%83%81-%eb%8d%94-%ed%8d%bc%ec%8a%a4%ed%8a%b8-%eb%a3%a9-2027%ec%97%90%ec%84%9c-%eb%a7%8c%eb%82%a0-%ec%83%88%eb%a1%9c%ec%9a%b4-%ea%b2%bd%ed%97%98%ec%9d%98-%ec%8b%9c
+3. ElevenLabs Scribe (ElevenLabs 공식 발표)
+elevenlabs.io/blog/code-switching-for-mixed-language-speech
+4. GitHub 데이터 분석 에이전트 (GitHub 공식 발표)
+blog.github.com/ai-and-ml/github-copilot/qubot-season-two-how-githubs-in-house-analytics-agent-learned-to-dream
