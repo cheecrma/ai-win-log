@@ -83,7 +83,7 @@ def build_caption(post: dict, cfg: dict) -> str:
     _, m, d = (int(x) for x in post["date"].split("-"))
     lines = [f"{card['cover_hook']} ({m}.{d})", "", _one_line(card["body"]), "", *_story(card)]
     if post.get("briefs"):
-        lines += ["", "오늘 나온 다른 소식"] + [f"- {b['product']}: {b['brief']}" for b in post["briefs"]]
+        lines += ["", "이번 주 다른 소식"] + [f"- {b['product']}: {b['brief']}" for b in post["briefs"]]
     if card.get("question"):
         lines += ["", f"💬 {_one_line(card['question'])}"]
     lines += ["", "궁금해할 친구에게 보내주세요. 매일 아침 새 AI 하나, @" + cfg.get("instagram_handle", ""),
