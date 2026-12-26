@@ -46,6 +46,7 @@ def choose(cfg: dict, topics: list[dict], pid: str) -> tuple[dict, list, bool, d
             text = "\n".join([text, *(s["title"] + ". " + s["summary"] for s in t["srcs"])]).strip()
         card = write_topic(t, text)
         if not card:
+            t["rejected"] = True  # 근거가 부족한 소식은 한 줄 소개에도 싣지 않는다
             continue
         clips = prepare_videos(card, f"{pid}-{n}")
         if clips:
@@ -64,7 +65,7 @@ def make_briefs(topics: list[dict], main: dict, posts: list[dict], limit: int = 
     out = []
     for t in topics:
         url = next((s["url"] for s in t["srcs"] if s["type"] == "blog"), t["srcs"][0]["url"])
-        if t is main or url in shown or not t.get("brief"):
+        if t is main or t.get("rejected") or url in shown or not t.get("brief"):
             continue
         out.append({"product": t["product"], "brief": t["brief"], "source": t["srcs"][0]["source"].replace(" YouTube", ""),
                     "url": url})
