@@ -6,7 +6,7 @@
   "telegram_channel_url": "",
   "topic_tries": 8,
   "category_cooldown_days": 6,
-  "lookback_hours": 72,
+  "lookback_hours": 168,
   "max_candidates": 60,
   "instagram_ai_label": false,
   "max_hashtags": 5,
