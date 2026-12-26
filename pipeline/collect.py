@@ -3,6 +3,7 @@ import calendar
 import hashlib
 import html
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 import feedparser
@@ -191,6 +192,9 @@ def collect(cfg: dict, ignore_seen: bool = False) -> list[dict]:
         else:
             try:
                 resp = requests.get(feed["url"], headers=UA, timeout=15)
+                if resp.status_code >= 500:  # 잠깐 바쁜 서버는 한 번 더
+                    time.sleep(5)
+                    resp = requests.get(feed["url"], headers=UA, timeout=15)
                 resp.raise_for_status()
                 entries = feedparser.parse(resp.content).entries
             except requests.RequestException as e:
