@@ -7,6 +7,75 @@
   },
   "posts": [
     {
+      "id": "20261228-am",
+      "date": "2026-12-28",
+      "slot": "아침",
+      "category": "대화, 모델",
+      "cover_hook": "새 AI를 2주간 AI 개발에서 뺐어요",
+      "question": "AI 개발 속도 제한, 필요할까요?",
+      "cards": [
+        {
+          "cover_hook": "새 AI를 2주간 AI 개발에서 뺐어요",
+          "headline": "AI 자기개선에 속도 제한",
+          "body": "새 AI를 2주간 안전 작업에만 쓰게 하고, 더 강한 AI를 만드는 연구에는 못 쓰게 시험했어요.",
+          "before": "이전 모델은 첫 14일 동안 사용량의 약 12%가 성능 연구에 쓰였어요.",
+          "after": "새 모델은 같은 기간 약 0.3%로 줄었어요. 예비 추정치예요.",
+          "notable": "수학과 과학 결과를 학습에서 빼는 규칙은 확인이 어려워 기간이 끝난 뒤 풀었어요.",
+          "access": "",
+          "question": "AI 개발 속도 제한, 필요할까요?",
+          "ids": [
+            "02568edd5c6a3ae3"
+          ],
+          "product": "Anthropic AI 자기개선 속도 제한",
+          "category": "대화, 모델",
+          "tags": [
+            "대화, 모델"
+          ],
+          "steps": [
+            "새 모델이 나오면 14일 동안 안전 작업에만 먼저 쓰게 해요.",
+            "알아서 일하는 AI와 담당 팀이 규칙 위반을 찾아내요.",
+            "성능 연구에 쓰려던 일은 다른 모델로 옮기게 해요."
+          ],
+          "number": {
+            "value": "0.3%",
+            "label": "14일간 성능 연구에 쓰인 계산량 비중(이전 약 12%)"
+          },
+          "company_tag": "#Anthropic",
+          "source": "Anthropic",
+          "url": "https://www.anthropic.com/news/piloting-a-speed-limit",
+          "youtube_id": "",
+          "video_url": "",
+          "image": "https://assets.claude.com/8071af690b0b53f9a4e61c0aedd036d206934608.jpg",
+          "videos": [],
+          "published": "2026-12-21T00:00:00+00:00"
+        }
+      ],
+      "briefs": [
+        {
+          "product": "Gemini 암호 해독 방어",
+          "brief": "Gemini가 암호 해독 공격을 막아요",
+          "source": "Google DeepMind",
+          "url": "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/"
+        },
+        {
+          "product": "Claude 헌법 업데이트",
+          "brief": "Claude의 헌법을 새로 고쳤어요",
+          "source": "Anthropic",
+          "url": "https://www.anthropic.com/news/updating-claudes-constitution"
+        }
+      ],
+      "reel": "cards/20261228-am-reel.mp4",
+      "reel_card": 0,
+      "images": [
+        "cards/20261228-am-0.mp4",
+        "cards/20261228-am-1.mp4",
+        "cards/20261228-am-2.jpg",
+        "cards/20261228-am-3.jpg",
+        "cards/20261228-am-5.jpg",
+        "cards/20261228-am-6.jpg"
+      ]
+    },
+    {
       "id": "20261227-am",
       "date": "2026-12-27",
       "slot": "아침",
