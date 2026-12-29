@@ -82,6 +82,9 @@ class Rules(unittest.TestCase):
             # 새 유형이 탈락하면 예비를 쓴다
             pipe.write_topic = lambda t, text: {"product": t["product"]} if t["product"] == "예비" else None
             self.assertEqual(pipe.choose({}, topics(), "x")[3]["product"], "예비")
+            # 예비에 시연 영상이 없으면 원문 화면으로 대신하지 않고 올리지 않는다
+            pipe.prepare_videos = lambda card, tag: []
+            self.assertIsNone(pipe.choose({}, topics(), "x"))
             # 예비도 기준에 못 미치면 올리지 않는다
             pipe.write_topic = lambda t, text: None
             self.assertIsNone(pipe.choose({}, topics(), "x"))
