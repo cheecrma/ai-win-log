@@ -175,11 +175,13 @@ def rank_topics(cfg: dict, candidates: list[dict], posts: list[dict], dt: dateti
             topics.append({"ids": ids, "srcs": [by_id[i] for i in ids], "category": t["category"],
                            "product": _strip_marks(t.get("product")), "brief": _strip_marks(t.get("brief"))})
     ordered = order_topics(topics, used)
+    # 위 소식이 모두 탈락하면 쓸 예비: 최근에 다룬 유형을 오래된 순서로
+    spare = sorted([t for t in topics if t not in ordered], key=lambda t: -used[t["category"]])
     print("[유형 제한]", used, "| 후보", [(t["product"], t["category"]) for t in topics],
-          "| 사용", [t["product"] for t in ordered])
+          "| 사용", [t["product"] for t in ordered], "| 예비", [t["product"] for t in spare])
     # 시연 영상이 확인된 소식을 앞에 둔다 (그 안에서는 편집 순서 유지)
     ordered.sort(key=lambda t: 0 if any(s.get("videos") or s.get("video_file_url") for s in t["srcs"]) else 1)
-    return ordered + [{**t, "brief_only": True} for t in topics if t not in ordered]
+    return ordered + [{**t, "spare": True} for t in spare]
 
 
 # ---------- 2) 쓰기 ----------
