@@ -2,6 +2,7 @@
 import unittest
 from datetime import datetime
 
+from pipeline import __main__ as pipe
 from pipeline import curate
 from pipeline.common import KST, load_config
 from pipeline.instagram import build_caption, build_comment, build_reel_caption, hashtags
@@ -66,6 +67,41 @@ class Rules(unittest.TestCase):
         T = lambda c: {"category": c}
         self.assertEqual(curate.order_topics([T("영상 생성"), T("코딩")], used), [T("코딩")])
         self.assertEqual(curate.order_topics([T("영상 생성"), T("로봇")], used), [T("로봇")])
+
+    def test_spare_only_after_fresh_rejected(self):
+        T = lambda p, c, **k: {"product": p, "category": c, "ids": [p], "srcs": [src(id=p)], **k}
+        old = (pipe.article_text, pipe.write_topic, pipe.prepare_videos, pipe.scroll_fill)
+        try:
+            pipe.article_text = lambda url: "x" * 700
+            pipe.scroll_fill = lambda card, tag: "scroll"
+            topics = lambda: [T("새", "검색, 앱"), T("예비", "로봇", spare=True)]
+            # 새 유형에 영상이 없어도 글이 좋으면 예비로 넘어가지 않는다
+            pipe.write_topic = lambda t, text: {"product": t["product"]}
+            pipe.prepare_videos = lambda card, tag: ["v"] if card["product"] == "예비" else []
+            self.assertEqual(pipe.choose({}, topics(), "x")[3]["product"], "새")
+            # 새 유형이 탈락하면 예비를 쓴다
+            pipe.write_topic = lambda t, text: {"product": t["product"]} if t["product"] == "예비" else None
+            self.assertEqual(pipe.choose({}, topics(), "x")[3]["product"], "예비")
+            # 예비도 기준에 못 미치면 올리지 않는다
+            pipe.write_topic = lambda t, text: None
+            self.assertIsNone(pipe.choose({}, topics(), "x"))
+        finally:
+            pipe.article_text, pipe.write_topic, pipe.prepare_videos, pipe.scroll_fill = old
+
+    def test_spare_order(self):
+        posts = [{"date": "2026-12-26", "category": "대화, 모델", "cards": [{"product": "p"}]},
+                 {"date": "2026-12-25", "category": "에이전트", "cards": [{"product": "q"}]}]
+        cands = [src(id=i) for i in "abc"]
+        ask, curate._ask = curate._ask, lambda *_: {"topics": [
+            {"candidate_ids": ["a"], "product": "모델", "category": "대화, 모델"},
+            {"candidate_ids": ["b"], "product": "에이전트", "category": "에이전트"},
+            {"candidate_ids": ["c"], "product": "앱", "category": "검색, 앱"}]}
+        try:
+            out = curate.rank_topics({}, cands, posts, DT)
+        finally:
+            curate._ask = ask
+        self.assertEqual([(t["product"], bool(t.get("spare"))) for t in out],
+                         [("앱", False), ("에이전트", True), ("모델", True)])
 
     def test_captions(self):
         cfg, card = load_config(), self.write()
