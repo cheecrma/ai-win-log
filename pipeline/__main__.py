@@ -36,18 +36,18 @@ def rebuild(pid: str) -> None:
 def choose(cfg: dict, topics: list[dict], pid: str) -> tuple[dict, list, bool, dict] | None:
     """순서대로 원문을 읽고 써 보다가, 달라진 점이 분명하고 실제 시연 영상이 있는 첫 소식을 고른다.
     그런 소식이 없으면 글은 좋은데 영상만 없던 소식을 원문 화면 영상으로 대신한다.
-    최근에 안 다룬 유형이 모두 탈락했을 때만 예비(최근에 다룬 유형)를 같은 기준으로 본다. (카드, 영상, 화면 녹화 여부, 소식)"""
+    최근에 안 다룬 유형이 모두 탈락했을 때만 예비(최근에 다룬 유형)를 보되, 실제 시연 영상이 있어야 쓴다. (카드, 영상, 화면 녹화 여부, 소식)"""
     tries = list(enumerate(topics[: cfg.get("topic_tries", 8)]))
     main = [(n, t) for n, t in tries if not t.get("spare")]
     spare = [(n, t) for n, t in tries if t.get("spare")]
     picked = _first_usable(main, pid)
     if not picked and spare:
-        print("[예비] 새 유형이 모두 탈락해 최근에 다룬 유형도 봄:", [t["product"] for _, t in spare])
-        picked = _first_usable(spare, pid)
+        print("[예비] 새 유형이 모두 탈락해 최근에 다룬 유형 중 시연 영상이 있는 소식을 찾음:", [t["product"] for _, t in spare])
+        picked = _first_usable(spare, pid, need_video=True)
     return picked
 
 
-def _first_usable(tries: list[tuple[int, dict]], pid: str) -> tuple[dict, list, bool, dict] | None:
+def _first_usable(tries: list[tuple[int, dict]], pid: str, need_video: bool = False) -> tuple[dict, list, bool, dict] | None:
     backup = []
     for n, t in tries:
         url = next((s["url"] for s in t["srcs"] if s["type"] == "blog"), t["srcs"][0].get("page_url", ""))
@@ -62,6 +62,9 @@ def _first_usable(tries: list[tuple[int, dict]], pid: str) -> tuple[dict, list, 
         clips = prepare_videos(card, f"{pid}-{n}")
         if clips:
             return card, clips, False, t
+        if need_video:
+            print("[제외] 예비인데 시연 영상이 없음:", t["product"])
+            continue
         backup.append((card, t, n))
     for card, t, n in backup:
         clip = scroll_fill(card, f"{pid}-{n}")
