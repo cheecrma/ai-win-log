@@ -7,6 +7,69 @@
   },
   "posts": [
     {
+      "id": "20261230-am",
+      "date": "2026-12-30",
+      "slot": "아침",
+      "category": "이미지, 디자인",
+      "cover_hook": "같은 점수, 출력은 40% 넘게 줄었어요",
+      "question": "답이 더 빨라지면 뭐부터 해볼래요?",
+      "cards": [
+        {
+          "cover_hook": "같은 점수, 출력은 40% 넘게 줄었어요",
+          "headline": "Gemini Helium 등장",
+          "body": "Helium은 이전 모델 Hydrogen과 같은 지능 점수를 내면서 출력은 40% 넘게 적게 써요.",
+          "before": "이전 모델 Hydrogen은 같은 점수를 내는 데 출력이 더 많았어요.",
+          "after": "같은 점수에 출력이 40% 넘게 줄고, 코딩 비용도 내려가요.",
+          "notable": "코딩 비용 20~30% 절감은 구글 내부 시험에서 나온 추정치예요.",
+          "access": "Gemini 앱은 Auto로 누구나, 개발자는 API로 순차 제공 중이에요.",
+          "question": "답이 더 빨라지면 뭐부터 해볼래요?",
+          "ids": [
+            "8f5e311dbe3680de"
+          ],
+          "product": "Google 12월 AI 소식",
+          "category": "이미지, 디자인",
+          "tags": [
+            "이미지, 디자인"
+          ],
+          "steps": [
+            "이전 모델 Hydrogen의 강점을 바탕으로 새로 만들었어요.",
+            "같은 지능 점수를 내면서 답을 적게 출력해요.",
+            "그만큼 응답이 빨라지고 쓰는 비용이 내려가요."
+          ],
+          "number": {
+            "value": "40% 이상",
+            "label": "이전 모델과 같은 지능 점수에서 줄어든 출력량"
+          },
+          "company_tag": "#Gemini",
+          "source": "Google Labs",
+          "url": "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/",
+          "youtube_id": "",
+          "video_url": "",
+          "image": "https://storage.googleapis.com/gweb-uniblog-publish-prod/images/dec-2026-ai-recap-hero-alt-models-2784x1566.width-1300.png",
+          "videos": [],
+          "published": "2026-12-29T15:00:00+00:00"
+        }
+      ],
+      "briefs": [
+        {
+          "product": "Joi-C1-Avatar",
+          "brief": "사진 한 장을 움직이는 아바타로 만들어요",
+          "source": "Tencent",
+          "url": "https://huggingface.co/tencent/Joi-C1-Avatar"
+        }
+      ],
+      "reel": "cards/20261230-am-reel.mp4",
+      "reel_card": 0,
+      "images": [
+        "cards/20261230-am-0.mp4",
+        "cards/20261230-am-1.mp4",
+        "cards/20261230-am-2.jpg",
+        "cards/20261230-am-3.jpg",
+        "cards/20261230-am-5.jpg",
+        "cards/20261230-am-6.jpg"
+      ]
+    },
+    {
       "id": "20261228-am",
       "date": "2026-12-28",
       "slot": "아침",
